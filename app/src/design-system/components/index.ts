@@ -30,3 +30,4 @@ export * from './DetailCards';
 export * from './DetailIntro';
 export * from './FormSheet';
 export * from './InfoSheet';
+export * from './OtpField';

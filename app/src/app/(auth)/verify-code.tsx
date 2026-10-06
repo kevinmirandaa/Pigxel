@@ -9,7 +9,7 @@ import {
   Content,
   FooterLink,
   InlineMessage,
-  OtpInput,
+  OtpField,
   PrimaryButton,
   Screen,
 } from '@/design-system';
@@ -21,13 +21,21 @@ export default function VerifyCodeScreen() {
   const { email = '' } = useLocalSearchParams<{ email?: string }>();
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
+  const [failedCode, setFailedCode] = useState<string | null>(null);
   const verify = useVerifyResetCode();
   const resend = useRequestPasswordReset();
   const timer = useResendTimer();
 
   const submit = () => {
     if (!isOtpComplete(code)) return;
-    verify.mutate({ email, code }, { onSuccess: () => router.replace('/(auth)/new-password') });
+    verify.mutate(
+      { email, code },
+      // Deja ver la franja de éxito un instante antes de pasar a la nueva contraseña.
+      {
+        onSuccess: () => setTimeout(() => router.replace('/(auth)/new-password'), 800),
+        onError: () => setFailedCode(code),
+      },
+    );
   };
   const onResend = () => {
     resend.mutate(email, {
@@ -53,7 +61,20 @@ export default function VerifyCodeScreen() {
         onBack={() => goBackOr(router, '/(auth)/forgot-password')}
       />
       <Content style={styles.form}>
-        <OtpInput value={code} onChange={setCode} autoFocus onComplete={() => undefined} />
+        <OtpField
+          value={code}
+          onChange={setCode}
+          autoFocus
+          onComplete={() => undefined}
+          status={
+            verify.isSuccess
+              ? 'success'
+              : verify.isError && code !== '' && code === failedCode
+                ? 'error'
+                : 'idle'
+          }
+          onErrorAnimationEnd={() => setCode('')}
+        />
         <FooterLink
           prefix="¿No recibiste el código?"
           action={timer.canResend ? 'Reenviar' : `Reenviar en ${timer.label}`}
