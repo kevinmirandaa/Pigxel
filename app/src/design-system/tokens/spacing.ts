@@ -62,8 +62,8 @@ export const layout = {
   infoNote: { padding: 16, icon: 18, textLeft: 44 },
   otp: { cellHeight: 77, gap: 5.4 },
   chart: { height: 124, fallbackWidth: 312 },
-  /** Barra de pestañas: tamaño intrínseco (centrada); 17 pt sobre el borde físico inferior (protocolo de pantallas). */
-  tabBar: { width: 249, height: 61, activeWidth: 85, bottom: 17 },
-  /** Espacio libre al final del scroll para no quedar bajo la barra flotante (61 + 17 + holgura). */
-  tabBarClearance: 94,
+  /** Barra de pestañas: tamaño intrínseco (centrada); 28 pt sobre el borde físico inferior (v1.0.1; antes 17). */
+  tabBar: { width: 249, height: 61, activeWidth: 85, bottom: 28 },
+  /** Espacio libre al final del scroll para no quedar bajo la barra flotante (61 + 28 + holgura; v1.0.1, antes 94). */
+  tabBarClearance: 105,
 } as const;

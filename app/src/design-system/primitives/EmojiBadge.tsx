@@ -20,7 +20,7 @@ export interface EmojiBadgeProps {
 export function EmojiBadge({ emoji, size = layout.emojiSize, background, style }: EmojiBadgeProps) {
   // El glifo ocupa ~80 % del contenedor; lineHeight evita que Android recorte la parte superior.
   const fontSize = Math.round(size * 0.8);
-  const lineHeight = Math.round(fontSize * (Platform.OS === 'android' ? 1.25 : 1.2));
+  const lineHeight = Math.round(fontSize * (Platform.OS === 'android' ? 1.3 : 1.25));
 
   return (
     <View

@@ -1,7 +1,14 @@
 // design-spec: app-screens/add-categoria.png · screens/add-categoria.png
 import { useForm } from 'react-hook-form';
 
-import { EmojiField, FormField, FormScreen, useFinishForm, zodFormResolver } from '@/core/forms';
+import {
+  EmojiField,
+  FormField,
+  FormScreen,
+  useFinishForm,
+  useInitialEmoji,
+  zodFormResolver,
+} from '@/core/forms';
 import { createCategorySchema, useCreateCategory } from '@/features/categories';
 
 interface Form {
@@ -11,10 +18,11 @@ interface Form {
 
 export default function NewCategoryScreen() {
   const finish = useFinishForm();
+  const initialIcon = useInitialEmoji('category');
   const create = useCreateCategory();
   const { control, handleSubmit } = useForm<Form>({
     resolver: zodFormResolver<Form>(createCategorySchema),
-    defaultValues: { icon: '', name: '' },
+    defaultValues: { icon: initialIcon, name: '' },
   });
   const submit = handleSubmit((v) =>
     create.mutate(createCategorySchema.parse(v), { onSuccess: finish }),

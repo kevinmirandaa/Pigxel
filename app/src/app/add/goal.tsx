@@ -7,6 +7,7 @@ import {
   FormScreen,
   MoneyField,
   useFinishForm,
+  useInitialEmoji,
   zodFormResolver,
 } from '@/core/forms';
 import { createGoalSchema, useCreateGoal } from '@/features/goals';
@@ -20,10 +21,11 @@ interface Form {
 
 export default function NewGoalScreen() {
   const finish = useFinishForm();
+  const initialIcon = useInitialEmoji('goal');
   const create = useCreateGoal();
   const { control, handleSubmit, setFocus } = useForm<Form>({
     resolver: zodFormResolver<Form>(createGoalSchema),
-    defaultValues: { icon: '', name: '', targetAmount: '', initialAmount: '' },
+    defaultValues: { icon: initialIcon, name: '', targetAmount: '', initialAmount: '' },
   });
   const submit = handleSubmit((v) =>
     create.mutate(createGoalSchema.parse(v), { onSuccess: finish }),

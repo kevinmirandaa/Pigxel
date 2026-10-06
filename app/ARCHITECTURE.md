@@ -155,12 +155,12 @@ Los formularios usan react-hook-form + `zodFormResolver` (esquemas con `coerce`:
 
 Hooks `useProfile`/`useSettings` (TanStack Query); `useUpdateSettings` actualiza la caché de forma optimista y revierte si falla. El límite de gastos guarda automáticamente (sin botón).
 
-## Mapa final de rutas (36 pantallas)
+## Mapa final de rutas (38 pantallas)
 
 - **Entrada:** `/` (splash), `(auth)/welcome`, `sign-up`, `sign-in`, `forgot-password`, `verify-code`, `new-password`, 404.
 - **Pestañas `(tabs)`:** `index` (Cuentas y Objetivos), `activity`, `settings/index`.
 - **Ajustes `(tabs)/settings/*`:** `profile`, `email`, `password`, `currency`, `limit`, `categories`, `subscriptions`, `goals`, `notifications`, `appearance`, `language`, `privacy`, `help`.
-- **Agregar `add/*`:** `index`, `accounts-list`, `categories-list`, `account`, `category`, `subscription`, `goal`, `income`, `expense`.
+- **Agregar `add/*`:** `index`, `accounts-list`, `categories-list`, `account`, `category`, `subscription`, `goal`, `income`, `expense`, y desde v1.0.1 `subscriptions-list` y `goals-list` (listas de solo lectura; el menú Agregar nunca enlaza a `settings/*`).
 - **Otras:** `consult`, `notifications`.
 
 ## Limitaciones conocidas del MVP

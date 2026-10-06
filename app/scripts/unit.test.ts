@@ -67,7 +67,12 @@ import {
   remainingSeconds,
 } from '../src/lib/countdown';
 import { OTP_LENGTH, isOtpComplete, parseOtpInput } from '../src/lib/otp';
-import { ALL_SCREENS, SCREEN_GROUPS } from '../src/core/dev/screens-index';
+import {
+  ALL_SCREENS,
+  EXTRA_SCREENS,
+  ROUTED_SCREENS,
+  SCREEN_GROUPS,
+} from '../src/core/dev/screens-index';
 import { IMPLEMENTED_SCREENS } from '../src/core/dev/screens-status';
 import {
   computeBalance,
@@ -985,7 +990,7 @@ describe('índice de pantallas (herramienta de revisión)', () => {
       assert.ok(existsSync(join(root, '../design-spec/app-screens', `${key}.png`)), key);
   });
   it('cada ruta del índice corresponde a un archivo real en src/app', () => {
-    for (const { key, href } of ALL_SCREENS) {
+    for (const { key, href } of ROUTED_SCREENS) {
       if (href.startsWith('/_dev/')) continue; // el 404 se prueba abriendo una ruta que no existe
       const base = href === '/' ? 'index' : `${href.slice(1)}${href === '/(tabs)' ? '/index' : ''}`;
       const candidates = [`src/app/${base}.tsx`, `src/app/${base}/index.tsx`];
@@ -996,7 +1001,7 @@ describe('índice de pantallas (herramienta de revisión)', () => {
     }
   });
   it('las pantallas marcadas como listas existen en el índice', () => {
-    const keys = new Set(ALL_SCREENS.map((x) => x.key));
+    const keys = new Set(ROUTED_SCREENS.map((x) => x.key));
     for (const k of IMPLEMENTED_SCREENS) assert.ok(keys.has(k), k);
     assert.equal(
       SCREEN_GROUPS.reduce((n, g) => n + g.screens.length, 0),
@@ -1424,9 +1429,9 @@ describe('lote 7.5 · ajustes de la app', () => {
   it('mock: deleteAccount cierra sesión sin fallar', async () => {
     await createMockRepositories().settings.deleteAccount();
   });
-  it('cierre del frontend: 36 pantallas, todas listas, con archivo y sin stubs', () => {
-    const all = SCREEN_GROUPS.flatMap((g) => g.screens);
-    assert.equal(all.length, 36);
+  it('cierre del frontend: 38 pantallas, todas listas, con archivo y sin stubs', () => {
+    const all = ROUTED_SCREENS;
+    assert.equal(all.length, 38);
     const root = join(__dirname, '../src/app');
     for (const s of all) {
       assert.ok(IMPLEMENTED_SCREENS.has(s.key), `${s.key} no está marcada como lista`);
@@ -1441,6 +1446,52 @@ describe('lote 7.5 · ajustes de la app', () => {
         `${s.href} sigue siendo stub`,
       );
     }
-    assert.equal(IMPLEMENTED_SCREENS.size, 36);
+    assert.equal(IMPLEMENTED_SCREENS.size, 38);
+  });
+});
+
+import { EMOJI_CHOICES, pickRandomEmoji, type EmojiKind } from '../src/lib/randomEmoji';
+
+describe('v1.0.1', () => {
+  const kinds = Object.keys(EMOJI_CHOICES) as EmojiKind[];
+  it('emoji aleatorio: de la lista del tipo, válido y estable con el mismo seed', () => {
+    for (const kind of kinds) {
+      assert.ok(EMOJI_CHOICES[kind].length >= 6);
+      for (const e of EMOJI_CHOICES[kind]) assert.ok(validateEmoji(e), `${kind} ${e}`);
+      for (let seed = 0; seed < 50; seed++) {
+        const e = pickRandomEmoji(kind, seed);
+        assert.ok(EMOJI_CHOICES[kind].includes(e));
+        assert.equal(pickRandomEmoji(kind, seed), e);
+      }
+      const seen = new Set(Array.from({ length: 200 }, (_, i) => pickRandomEmoji(kind, i)));
+      assert.ok(seen.size > 1, 'varía');
+    }
+  });
+  it('emoji aleatorio: evita repetir el último usado', () => {
+    for (const kind of kinds) {
+      for (const avoid of EMOJI_CHOICES[kind]) {
+        for (let seed = 0; seed < 30; seed++)
+          assert.notEqual(pickRandomEmoji(kind, seed, avoid), avoid);
+      }
+    }
+  });
+  it('el menú Agregar no apunta a Ajustes y las listas nuevas existen', () => {
+    const src = readFileSync(join(__dirname, '../src/app/add/index.tsx'), 'utf8');
+    assert.doesNotMatch(src, /\/\(tabs\)\/settings/);
+    assert.match(src, /\/add\/subscriptions-list/);
+    assert.match(src, /\/add\/goals-list/);
+    for (const f of ['subscriptions-list', 'goals-list']) {
+      assert.ok(existsSync(join(__dirname, `../src/app/add/${f}.tsx`)), f);
+    }
+    assert.equal(EXTRA_SCREENS.length, 2);
+  });
+  it('ningún archivo de add/ ni de core/forms navega a Ajustes', () => {
+    const dirs = ['../src/app/add', '../src/core/forms'];
+    for (const d of dirs) {
+      for (const f of readdirSync(join(__dirname, d))) {
+        const text = readFileSync(join(__dirname, d, f), 'utf8');
+        assert.doesNotMatch(text, /\(tabs\)\/settings/, `${d}/${f}`);
+      }
+    }
   });
 });

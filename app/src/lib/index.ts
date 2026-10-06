@@ -8,3 +8,4 @@ export * from './utils';
 export * from './validators';
 export * from './amountInput';
 export * from './currency';
+export * from './randomEmoji';

@@ -7,7 +7,7 @@ Los tokens están cubiertos por tests (`npm run test:unit`: "tokens ↔ muestreo
 
 > **Etapa 0b — anchos e íconos.** Las medidas de ancho de esta tabla (330, 300, 351, 252,5…) son las del Figma a **402 pt**: son **referencia**, no `width`.
 > En la app el contenido es flexible (márgenes fijos de 36 pt y contenido estirado; ver `docs/responsive-check.md`). Todos los íconos son Lucide con un único `<Icon>`
-> (ver `docs/fidelity-iconos.md`); donde esta tabla dice "SVG", la app usa ahora el equivalente Lucide. La barra de pestañas va a **17 pt** del borde inferior (protocolo de pantallas).
+> (ver `docs/fidelity-iconos.md`); donde esta tabla dice "SVG", la app usa ahora el equivalente Lucide. La barra de pestañas va a **28 pt** del borde inferior (v1.0.1; antes 17).
 
 Todas las posiciones `y` del Figma (botón atrás en 20, título en 98…) se miden **desde el borde superior del área segura**; ver duda 1 en el resumen.
 
@@ -16,7 +16,7 @@ Todas las posiciones `y` del Figma (botón atrás en 20, título en 98…) se mi
 | Componente                       | Medida / color en el Figma                                                                                                                                                      | Valor implementado                                                              | Fuente                                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Screen** (fondo)               | `#F4F4F4` (tabs, Agregar, detalle) · **blanco** en auth y 404                                                                                                                   | `background: 'page' \| 'auth'` → `colors.bg` / `colors.authBg`                  | Muestreo (`screen.auth.bg`)                                                                             |
-| **Screen** (final de scroll)     | tab bar a 17 pt del borde (protocolo; el Figma dibuja 15), 61 de alto                                                                                                           | `tabBar` → `layout.tabBarClearance = 92`                                        | XML (barra @ y=798 en 874)                                                                              |
+| **Screen** (final de scroll)     | tab bar a 17 pt del borde (protocolo; el Figma dibuja 15), 61 de alto                                                                                                           | `tabBar` → `layout.tabBarClearance = 105` (v1.0.1)                              | XML (barra @ y=798 en 874)                                                                              |
 | **Card**                         | relleno `#FFF`, radio 20, trazo `#EAEAEA` 1 pt **fuera** del relleno (330×74)                                                                                                   | relleno 330×74 + capa de borde exterior (`top/left/right/bottom: -1`)           | Muestreo (escaneo de borde), Código (rounded-[20px])                                                    |
 | **ListRow**                      | emoji 35; título 18 Bold; subtítulo 14 Regular `#8F8F8F`; monto 18 Bold; rojo `#FF0000`/verde `#65CA60`/azul `#007FFF` solo en montos                                           | igual; `inset` 18 (16 en Actividad) y `gap` 14 (18 en cuentas, 13 en Actividad) | XML (posiciones), Muestreo, Código                                                                      |
 | **SectionTitle**                 | "Cuenta/Finanzas/App" 20 Bold · "Recientes/Suscripciones" 18 Bold · "Hoy/Ayer" 14 Semibold gris                                                                                 | `large` 20 · `medium` 18 · `small` 14                                           | Código, Muestreo (`sectionLabel.size` 13,8)                                                             |
@@ -115,3 +115,9 @@ Los **pesos** (Bold/Semibold/Regular) no salen del XML ni de las medidas; se est
 ## Lote 7.5
 
 - **InfoSheet**: hoja informativa con scroll (máx. 55 % del alto) y botón Cerrar, sobre `FormSheet`.
+
+## v1.0.1
+
+- **EmojiPickerButton / EmojiBadge**: emoji mostrado al 60 % del círculo y más altura de línea (sin recortes); el selector llega con un emoji aleatorio (`useInitialEmoji`).
+- **ScreenHeader (detail)**: el "+" queda a 20 pt del borde derecho, igual que el retroceso a la izquierda (antes 27).
+- **FloatingTabBar**: `tabBar.bottom` 17 → 28 y `tabBarClearance` 94 → 105.

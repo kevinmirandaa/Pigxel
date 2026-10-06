@@ -40,7 +40,7 @@ export function EmojiPickerButton({
         <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}>
           <View pointerEvents="none" style={[styles.border, { borderRadius: size / 2 + 1 }]} />
           {value ? (
-            <EmojiBadge emoji={value} size={size * 0.55} />
+            <EmojiBadge emoji={value} size={size * 0.6} />
           ) : (
             <SmileGlyph color={colors.iconMuted} size={layout.emojiTrigger.glyph} />
           )}

@@ -92,4 +92,22 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
   },
 ];
 
+/** Pantallas añadidas después del Figma (sin captura propia): se numeran aparte de las 36 del diseño. */
+export const EXTRA_SCREENS: ScreenEntry[] = [
+  s(
+    'add-lista-suscripciones',
+    'Suscripciones (lista)',
+    '/add/subscriptions-list',
+    true,
+    'v1.0.1 · sin captura',
+  ),
+  s('add-lista-objetivos', 'Objetivos (lista)', '/add/goals-list', true, 'v1.0.1 · sin captura'),
+];
+
+/** Todas las rutas navegables del índice: las 36 del Figma + las añadidas (38). */
+export const ROUTED_SCREENS: ScreenEntry[] = [
+  ...SCREEN_GROUPS.flatMap((g) => g.screens),
+  ...EXTRA_SCREENS,
+];
+
 export const ALL_SCREENS: ScreenEntry[] = SCREEN_GROUPS.flatMap((g) => g.screens);

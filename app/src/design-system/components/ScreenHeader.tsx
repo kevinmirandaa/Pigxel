@@ -77,7 +77,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backSpacer: { width: layout.glassButtonSize },
-  detailActions: { marginRight: 7 },
+  // Mismo margen que el botón de retroceso (20 pt): antes 7 pt extra descuadraban el "+" a 27 pt del borde.
+  detailActions: { marginRight: 0 },
   // El título está 28 pt bajo el botón (20 + 50 + 28 = 98).
   detailTitle: {
     marginTop: layout.titleTop - (layout.backButtonTop + layout.glassButtonSize),

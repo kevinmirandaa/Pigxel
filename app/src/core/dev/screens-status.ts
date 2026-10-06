@@ -45,6 +45,9 @@ export const IMPLEMENTED_SCREENS: ReadonlySet<string> = new Set([
   'ajustes-idioma',
   'ajustes-privacidad',
   'ajustes-ayuda',
+  // v1.0.1 · listas de Agregar
+  'add-lista-suscripciones',
+  'add-lista-objetivos',
 ]);
 
 export const isImplemented = (key: string): boolean => IMPLEMENTED_SCREENS.has(key);

@@ -8,6 +8,7 @@ import {
   FormScreen,
   MoneyField,
   useFinishForm,
+  useInitialEmoji,
   zodFormResolver,
 } from '@/core/forms';
 import { Segmented, Text } from '@/design-system';
@@ -37,10 +38,11 @@ const PLAN_OPTIONS = (['weekly', 'monthly', 'yearly'] as const).map((value) => (
 
 export default function NewSubscriptionScreen() {
   const finish = useFinishForm();
+  const initialIcon = useInitialEmoji('subscription');
   const create = useCreateSubscription();
   const { control, handleSubmit, setFocus } = useForm<Form>({
     resolver: zodFormResolver<Form>(createSubscriptionSchema),
-    defaultValues: { icon: '', name: '', cost: '', status: 'active', plan: 'monthly' },
+    defaultValues: { icon: initialIcon, name: '', cost: '', status: 'active', plan: 'monthly' },
   });
   const submit = handleSubmit((v) =>
     create.mutate(createSubscriptionSchema.parse(v), { onSuccess: finish }),

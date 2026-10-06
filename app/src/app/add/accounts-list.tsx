@@ -6,6 +6,7 @@ import { goBackOr } from '@/core/navigation';
 import {
   Content,
   EmptyState,
+  GlassButton,
   InlineMessage,
   ListRow,
   Screen,
@@ -19,7 +20,17 @@ export default function AccountsListScreen() {
   const accounts = useAccounts();
   return (
     <Screen scroll>
-      <ScreenHeader title="Cuentas" onBack={() => goBackOr(router, '/add')} />
+      <ScreenHeader
+        title="Cuentas"
+        onBack={() => goBackOr(router, '/add')}
+        right={
+          <GlassButton
+            icon="plus"
+            accessibilityLabel="Agregar cuenta"
+            onPress={() => router.push('/add/account')}
+          />
+        }
+      />
       <Content style={styles.list}>
         {accounts.isPending ? (
           <ActivityIndicator color={colors.textSecondary} />

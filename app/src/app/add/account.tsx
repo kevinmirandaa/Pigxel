@@ -7,6 +7,7 @@ import {
   FormScreen,
   MoneyField,
   useFinishForm,
+  useInitialEmoji,
   zodFormResolver,
 } from '@/core/forms';
 import { createAccountSchema, useCreateAccount } from '@/features/accounts';
@@ -19,10 +20,11 @@ interface Form {
 
 export default function NewAccountScreen() {
   const finish = useFinishForm();
+  const initialIcon = useInitialEmoji('account');
   const create = useCreateAccount();
   const { control, handleSubmit, setFocus } = useForm<Form>({
     resolver: zodFormResolver<Form>(createAccountSchema),
-    defaultValues: { icon: '', name: '', initialAmount: '' },
+    defaultValues: { icon: initialIcon, name: '', initialAmount: '' },
   });
   const submit = handleSubmit((v) =>
     create.mutate(createAccountSchema.parse(v), { onSuccess: finish }),
