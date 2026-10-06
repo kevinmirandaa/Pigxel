@@ -17,13 +17,14 @@ export const MAX_PHONE_WIDTH = 440;
 /** En pantallas más anchas (iPad) la app es una columna centrada de este ancho como máximo. */
 export const MAX_SCREEN_WIDTH = 440;
 
-export const SCREEN_MARGIN = 36;
+/** Margen lateral de todas las pantallas (v1.1.0): cerca del borde, como los ajustes de iOS 26 (antes 36). */
+export const SCREEN_MARGIN = 20;
 /** Botones principales de bienvenida (300 de 402). */
 export const WELCOME_MARGIN = 51;
 /** Menú principal de Ajustes (tarjetas de 328 con margen 39). */
 export const SETTINGS_MENU_MARGIN = 39;
-/** Bloque del código OTP (317 de 402 → margen 42.5; lo expresamos como 6 pt más hacia dentro que el contenido). */
-export const OTP_EXTRA_INSET = 6;
+/** Bloque del código OTP (317 de 402 → margen 42.5; lo expresamos como 22 pt más hacia dentro que el contenido (margen 20; el bloque no cambia)). */
+export const OTP_EXTRA_INSET = 22;
 
 /** Ancho de la columna de la app: nunca más de 440 pt. */
 export function columnWidth(screenWidth: number): number {

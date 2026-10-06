@@ -10,20 +10,20 @@ export const spacing = {
 
 export const layout = {
   /** Margen lateral FIJO del contenido (tarjetas, campos, botones). El contenido se estira (ver metrics.ts). */
-  screenMargin: 36,
+  screenMargin: 20,
   /** Menú principal de Ajustes: margen 39. */
-  settingsMargin: 36,
+  settingsMargin: 20,
   /** Distancia del título a la parte superior (bajo el botón de vidrio): y=98 en el frame. */
   titleTop: 98,
   /** Botón atrás / "+" en pantallas de formulario y detalle. */
   backButtonTop: 20,
-  backButtonLeft: 36,
+  backButtonLeft: 20,
   /** Título de pestañas principales ("Pigxel", "Actividad", "Ajustes"): (39, 45). */
   tabTitleTop: 28,
-  tabTitleLeft: 36,
+  tabTitleLeft: 20,
   /** Botones de vidrio de la cabecera de pestañas: y=40, el último a x=325 (derecha: 27 pt). */
   headerButtonsTop: 40,
-  headerButtonsRight: 36,
+  headerButtonsRight: 20,
   /** Botón atrás de las pantallas secundarias: pegado al área de estado, como la barra de navegación de iOS. */
   navButtonTop: 0,
   glassButtonSize: 50,

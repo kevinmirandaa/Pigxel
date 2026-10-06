@@ -679,13 +679,13 @@ describe('tokens ↔ muestreo del Figma (docs/measurements.json)', () => {
 describe('modelo de ancho responsivo (metrics)', () => {
   const WIDTHS = [360, 375, 390, 402, 430, 768];
 
-  it('contenido = columna − 2 × margen (36); la columna nunca pasa de 440', () => {
-    assert.equal(metrics.contentWidth(360), 288);
-    assert.equal(metrics.contentWidth(375), 303);
-    assert.equal(metrics.contentWidth(390), 318);
-    assert.equal(metrics.contentWidth(402), 330, 'a 402 pt coincide con el ancho del Figma');
-    assert.equal(metrics.contentWidth(430), 358);
-    assert.equal(metrics.contentWidth(768), 368, 'iPad: columna de 440 centrada');
+  it('contenido = columna − 2 × margen (20); la columna nunca pasa de 440', () => {
+    assert.equal(metrics.contentWidth(360), 320);
+    assert.equal(metrics.contentWidth(375), 335);
+    assert.equal(metrics.contentWidth(390), 350);
+    assert.equal(metrics.contentWidth(402), 362, 'a 402 pt: 402 − 2 × 20');
+    assert.equal(metrics.contentWidth(430), 390);
+    assert.equal(metrics.contentWidth(768), 400, 'iPad: columna de 440 centrada');
   });
   it('nunca hay desborde: contenido + 2 márgenes ≤ ancho de pantalla en todos los anchos', () => {
     for (const w of WIDTHS) {
@@ -726,10 +726,10 @@ describe('modelo de ancho responsivo (metrics)', () => {
       assert.ok(metrics.rowTextWidth(metrics.contentWidth(w)) > 100, `w=${w}`);
   });
   it('overflow(): 0 cuando el elemento ocupa exactamente el contenido; negativo si se desborda', () => {
-    assert.equal(metrics.overflow(402, 330), 0);
+    assert.equal(metrics.overflow(402, 362), 0);
     assert.ok(
-      metrics.overflow(360, 330) < 0,
-      'un ancho fijo de 330 SÍ se desborda a 360 (el problema original)',
+      metrics.overflow(360, 362) < 0,
+      'un ancho fijo de 362 SÍ se desborda a 360 (el problema original)',
     );
     assert.equal(metrics.overflow(390, metrics.contentWidth(390)), 0);
   });

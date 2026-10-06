@@ -44,6 +44,7 @@ Los componentes de React Bits (`CodeSlots`, `SwipeRow`, `Shredder`) son web y no
 - No se mezcló nada con lo "fuera de esta versión" (ver `docs/hoja-de-ruta.md`).
 
 ## Correcciones posteriores (v1.1.0-fix)
+
 - **Cierre al eliminar:** el resorte de `SwipeRow` se llamaba desde el gesto (hilo de UI) a través de una función normal; ahora el gesto llama directamente a `settleTo` (marcada `'worklet'`). Cualquier excepción en el hilo de UI cierra Expo Go.
 - **`Pressable`:** ya no pasa una función de estilo a un componente animado (perdía el diseño); respeta la opacidad de quien llama; `dim={false}` en la barra de pestañas; la gota sigue el dedo sin resorte por fotograma.
 - **Cabecera de pantallas secundarias (`ScreenHeader` detail):** título CENTRADO y pequeño (17, semibold) entre el botón atrás y la acción; el botón y el contenido comparten el mismo margen lateral (36 pt), así tarjetas, botones y títulos quedan alineados y simétricos. Antes: botones a 20 pt y contenido a 36 pt.
@@ -52,3 +53,9 @@ Los componentes de React Bits (`CodeSlots`, `SwipeRow`, `Shredder`) son web y no
 - Excluidas: pantallas de autenticación (bienvenida, inicio de sesión, código…), que conservan su diseño de marca.
 
 - **Ajuste final de posiciones:** el botón atrás de las pantallas secundarias sube pegado al área de estado (`layout.navButtonTop` = 0, como la barra de navegación de iOS) y queda en la misma fila y centrado con el título pequeño; su borde izquierdo coincide con el de las tarjetas. La barra de pestañas sube de 28 a 36 pt (`tabBarClearance` 105 → 113).
+
+## Ajuste 4 (v1.1.0)
+
+- **Deslizar para eliminar:** `SwipeRow` ahora usa `ReanimatedSwipeable` de react-native-gesture-handler (sin ningún gesto ni worklet propio) en lugar del gesto a medida que cerraba Expo Go. Deslizar a la izquierda muestra "Eliminar"; tocarlo pide confirmación (alerta nativa); al confirmar la fila se pliega con `LayoutAnimation` y se borra (si falla, vuelve). Ya no hay borrado por deslizamiento largo: siempre se toca el botón y se confirma. Si en el iPhone aún cerrara Expo Go, se retira el deslizar y se sustituye por un menú (mantener pulsado).
+- **Títulos secundarios:** 21 pt Bold (antes 17 semibold).
+- **Margen lateral único de 20 pt** (antes 36) para contenido, botón atrás, "+" y títulos de pestañas, cerca del borde como en los ajustes de iOS 26; `OTP_EXTRA_INSET` pasa a 22 para que el bloque del código conserve su ancho.
