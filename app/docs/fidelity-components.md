@@ -121,3 +121,10 @@ Los **pesos** (Bold/Semibold/Regular) no salen del XML ni de las medidas; se est
 - **EmojiPickerButton / EmojiBadge**: emoji mostrado al 60 % del círculo y más altura de línea (sin recortes); el selector llega con un emoji aleatorio (`useInitialEmoji`).
 - **ScreenHeader (detail)**: el "+" queda a 20 pt del borde derecho, igual que el retroceso a la izquierda (antes 27).
 - **FloatingTabBar**: `tabBar.bottom` 17 → 28 y `tabBarClearance` 94 → 105.
+
+## v1.1.0
+
+- **Pressable**: escala con resorte al presionar (`pressScale`, por defecto 0,97; `false` la quita).
+- **FloatingTabBar / TabBarView**: indicador "gota" animado y arrastre; mismo tamaño y aspecto en reposo.
+- **OtpField** (`OtpInput` es un alias): animaciones de aterrizaje, error y éxito.
+- **SwipeRow**: fila que se desliza a la izquierda para eliminar (con confirmación).

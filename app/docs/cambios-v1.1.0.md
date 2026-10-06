@@ -1,0 +1,44 @@
+# Cambios v1.1.0 · movimiento
+
+Rama `v1.1.0`, creada desde `v1.0.1` (la rama `main` todavía no incluía v1.0.1). Un commit por pieza. Sin cambios de esquema, sin dependencias nuevas (Reanimated 4.5.1, Gesture Handler 2.32 y expo-haptics ya estaban). `GestureHandlerRootView` ya envolvía la app y `babel-preset-expo` incluye el plugin de worklets. Con "reducir movimiento" del sistema (`useReducedMotion`) nada anima.
+
+Los componentes de React Bits (`CodeSlots`, `SwipeRow`, `Shredder`) son web y no se copiaron: se reimplementó su comportamiento.
+
+## 1. Feedback al tocar
+
+- `Pressable` del design-system (el que ya usan botones, píldoras, filas y tarjetas) ahora escala a **0,97** con resorte al presionar (`usePressScale`). Una sola implementación; tamaños y estilos no cambian.
+- Resorte: `damping 18 · stiffness 420 · mass 0,6`. El háptico ligero sigue donde ya estaba (`haptic`), no se añadió a más sitios.
+- Los toques de la barra de pestañas no escalan (`pressScale={false}`): ya se mueve la gota.
+
+## 2. Barra de pestañas "gota líquida"
+
+- El indicador (cápsula de vidrio) va dentro de un `Animated.View` que se desplaza con resorte (`damping 15 · stiffness 190 · mass 0,8`) y se estira (`scaleX` +12 %, `scaleY` −6 %) según lo que le falta recorrer.
+- Arrastrar el dedo por la barra: `Pan` con `activeOffsetX ±8` (el toque simple sigue funcionando); el indicador sigue al dedo, háptico de selección al cruzar de pestaña y al soltar navega a la más cercana.
+- Decisión: se anima el contenedor, no el vidrio nativo de iOS 26 (no se puede animar por dentro). Tamaño, posición, `accessibilityRole="tab"` y zonas táctiles sin cambios.
+- Lógica pura y probada: `lib/tabDrag.ts`.
+
+## 3. Código de verificación animado (`OtpField`)
+
+- Mismo diseño (casillas, medidas, colores, cursor). `OtpInput` es ahora un alias de `OtpField` con la misma API (`value`, `onChange`, `onComplete`) más `status` y `onErrorAnimationEnd` opcionales.
+- Aterrizaje: pulso de escala de la casilla (`damping 12 · stiffness 260 · mass 0,7`) y el dígito entra desde abajo; cascada de 20 ms al pegar. Borrar: el dígito sale con la animación inversa.
+- Error: casillas con tinte rojo `#FFE3E3` y dígitos rojos, vibración de error y vaciado de la última a la primera (45 ms por casilla); luego se limpia el código.
+- Éxito: franja negra con ✓ sobre las casillas, háptico de éxito y entrada bloqueada; la pantalla avanza 0,8 s después.
+- `oneTimeCode`, pegado y teclado numérico como antes.
+
+## 4. Deslizar a la izquierda para eliminar
+
+- `SwipeRow` (Pan + Reanimated): revela un botón rojo "Eliminar" (96 pt). Deslizamiento largo (>55 % del ancho) o lanzado con fuerza pide confirmación; soltar antes del umbral deja la fila abierta o la cierra con resorte (`damping 20 · stiffness 260`). `activeOffsetX ±12` + `failOffsetY ±12`: el scroll vertical no se bloquea.
+- Siempre `Alert.alert` nativo: "¿Eliminar «nombre»?" + efecto real + Cancelar / Eliminar. Cancelar devuelve la fila; confirmar la pliega (220 ms) y borra; si falla, vuelve.
+- Una sola fila abierta; tocar fuera, hacer scroll o tocar la fila abierta la cierra. Acción de accesibilidad "Eliminar".
+- Aplicado en: Agregar › Cuentas, Categorías, Suscripciones, Objetivos y en Ajustes › Categorías, Suscripciones, Objetivos.
+- Repositorios: `delete(id)` nuevo en cuentas, categorías, suscripciones y objetivos (interfaz, mock y Supabase) y `countTransactions(id)` en cuentas y categorías. Sin cambios de esquema; RLS impide borrar lo de otro usuario ("No encontramos ese elemento").
+- Efecto real investigado en la base de datos y comprobado con `test:delete-flow`:
+  - **Cuenta**: `on delete cascade` → se borran sus movimientos y el saldo total cambia. El mensaje avisa "Se eliminarán también N movimientos". Es destructivo pero está definido y avisado, así que se permite.
+  - **Categoría**: `on delete set null` (solo `category_id`) → los movimientos se conservan "Sin categoría". El mensaje lo dice.
+  - Suscripciones y objetivos: sin dependencias.
+- Si no se puede contar el efecto (error de red), no se borra y se avisa.
+
+## Descartado
+
+- **Eliminar movimientos en Actividad:** no hay `delete` de movimientos en los repositorios y habría que decidir el efecto sobre saldos y gráfica; queda **pendiente** para una versión posterior.
+- No se mezcló nada con lo "fuera de esta versión" (ver `docs/hoja-de-ruta.md`).
