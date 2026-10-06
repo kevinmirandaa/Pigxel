@@ -24,6 +24,8 @@ export const layout = {
   /** Botones de vidrio de la cabecera de pestañas: y=40, el último a x=325 (derecha: 27 pt). */
   headerButtonsTop: 40,
   headerButtonsRight: 36,
+  /** Botón atrás de las pantallas secundarias: pegado al área de estado, como la barra de navegación de iOS. */
+  navButtonTop: 0,
   glassButtonSize: 50,
   /** Píldoras Ingreso/Gasto/Consulta: alto 50, anchos 107/93/120, y=265. */
   glassPillHeight: 50,
@@ -62,8 +64,8 @@ export const layout = {
   infoNote: { padding: 16, icon: 18, textLeft: 44 },
   otp: { cellHeight: 77, gap: 5.4 },
   chart: { height: 124, fallbackWidth: 312 },
-  /** Barra de pestañas: tamaño intrínseco (centrada); 28 pt sobre el borde físico inferior (v1.0.1; antes 17). */
-  tabBar: { width: 249, height: 61, activeWidth: 85, bottom: 28 },
+  /** Barra de pestañas: tamaño intrínseco (centrada); 36 pt sobre el borde físico inferior (v1.1.0; antes 28 en v1.0.1 y 17 en v1.0.0). */
+  tabBar: { width: 249, height: 61, activeWidth: 85, bottom: 36 },
   /** Espacio libre al final del scroll para no quedar bajo la barra flotante (61 + 28 + holgura; v1.0.1, antes 94). */
-  tabBarClearance: 105,
+  tabBarClearance: 113,
 } as const;

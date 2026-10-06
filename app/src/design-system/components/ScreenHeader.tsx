@@ -70,7 +70,7 @@ export function HeaderActions({
 const styles = StyleSheet.create({
   // Pantallas secundarias: [atrás] · título centrado y pequeño · [acción]. Mismo margen lateral que el contenido.
   detailRow: {
-    marginTop: layout.backButtonTop,
+    marginTop: layout.navButtonTop,
     marginBottom: 24,
     paddingHorizontal: layout.backButtonLeft,
     height: layout.glassButtonSize,

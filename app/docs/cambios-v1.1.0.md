@@ -50,3 +50,5 @@ Los componentes de React Bits (`CodeSlots`, `SwipeRow`, `Shredder`) son web y no
 - **Pestañas principales:** el título sube (45 → 28 pt) y los botones de vidrio se centran verticalmente con él; márgenes izquierdo/derecho iguales (36 pt). Ajustes usa 36 pt (antes 39) como las demás.
 - **Agregar › listas (Cuentas, Categorías, Suscripciones, Objetivos):** sin botón "+" en la cabecera; se agrega desde la fila "+" del menú Agregar o desde el estado vacío. Ajustes › listas mantienen su "+".
 - Excluidas: pantallas de autenticación (bienvenida, inicio de sesión, código…), que conservan su diseño de marca.
+
+- **Ajuste final de posiciones:** el botón atrás de las pantallas secundarias sube pegado al área de estado (`layout.navButtonTop` = 0, como la barra de navegación de iOS) y queda en la misma fila y centrado con el título pequeño; su borde izquierdo coincide con el de las tarjetas. La barra de pestañas sube de 28 a 36 pt (`tabBarClearance` 105 → 113).
