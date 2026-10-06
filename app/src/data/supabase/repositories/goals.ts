@@ -3,9 +3,12 @@ import type { GoalRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
 import { goalFromRow } from '../mappers';
 import type { PigxelClient } from '../types';
+import { deleteById } from './deleteById';
 
 export function createGoalRepository(client: PigxelClient): GoalRepository {
   return {
+    delete: (id) => deleteById(client, 'goals', id),
+
     async list() {
       const { data, error } = await client
         .from('goals')

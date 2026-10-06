@@ -10,9 +10,11 @@ import {
   GoalCard,
   InlineMessage,
   Screen,
+  SwipeRow,
   ScreenHeader,
   colors,
 } from '@/design-system';
+import { useDeleteItem } from '@/features/deletion';
 import { useGoals } from '@/features/goals';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { useCurrency } from '@/stores';
@@ -20,6 +22,7 @@ import { useCurrency } from '@/stores';
 export default function GoalsListScreen() {
   const router = useRouter();
   const goals = useGoals();
+  const del = useDeleteItem('goal');
   useCurrency();
   return (
     <Screen scroll>
@@ -47,14 +50,20 @@ export default function GoalsListScreen() {
           />
         ) : (
           goals.data.map((g) => (
-            <GoalCard
+            <SwipeRow
               key={g.id}
-              emoji={g.icon}
-              name={g.name}
-              saved={formatCurrency(g.currentAmount)}
-              target={formatCurrency(g.targetAmount)}
-              percent={g.progressPercent}
-            />
+              accessibilityLabel={`Objetivo ${g.name}`}
+              confirm={() => del.confirm(g.id, g.name)}
+              onDelete={() => del.remove(g.id)}
+            >
+              <GoalCard
+                emoji={g.icon}
+                name={g.name}
+                saved={formatCurrency(g.currentAmount)}
+                target={formatCurrency(g.targetAmount)}
+                percent={g.progressPercent}
+              />
+            </SwipeRow>
           ))
         )}
       </Content>

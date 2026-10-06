@@ -1495,3 +1495,113 @@ describe('v1.0.1', () => {
     }
   });
 });
+
+import { SWIPE_REVEAL, clampSwipe, swipeDecision } from '../src/lib/swipe';
+import { dropStretch, indicatorLeftAt, nearestTabIndex } from '../src/lib/tabDrag';
+import { OTP_CASCADE_MS, errorClearOrder, landingDelays } from '../src/lib/otp';
+import { deleteConfirmation } from '../src/features/deletion/messages';
+
+describe('v1.1.0 · movimiento', () => {
+  it('deslizar para eliminar: umbrales', () => {
+    const W = 330;
+    assert.equal(swipeDecision(0, 0, W), 'close');
+    assert.equal(swipeDecision(-20, -100, W), 'close');
+    assert.equal(swipeDecision(-SWIPE_REVEAL * 0.6, -100, W), 'open');
+    assert.equal(swipeDecision(-30, -800, W), 'open'); // rápido hacia la izquierda
+    assert.equal(swipeDecision(-W * 0.6, 0, W), 'delete'); // largo
+    assert.equal(swipeDecision(-(SWIPE_REVEAL * 1.3), -1500, W), 'delete'); // lanzado con fuerza
+    assert.equal(swipeDecision(-SWIPE_REVEAL * 0.3, 0, W), 'close');
+    assert.equal(clampSwipe(40, W), 0);
+    assert.equal(clampSwipe(-10, W), -10);
+    assert.equal(clampSwipe(-999, W), -W);
+  });
+  it('barra de pestañas: pestaña más cercana y posición del indicador', () => {
+    const STEP = 82;
+    const ACTIVE = 85;
+    assert.equal(indicatorLeftAt(0, STEP, ACTIVE, 3), 0);
+    assert.equal(indicatorLeftAt(300, STEP, ACTIVE, 3), 164);
+    assert.equal(indicatorLeftAt(124.5, STEP, ACTIVE, 3), 82);
+    assert.equal(nearestTabIndex(0, STEP, 3), 0);
+    assert.equal(nearestTabIndex(40, STEP, 3), 0);
+    assert.equal(nearestTabIndex(42, STEP, 3), 1);
+    assert.equal(nearestTabIndex(120, STEP, 3), 1);
+    assert.equal(nearestTabIndex(124, STEP, 3), 2);
+    assert.equal(nearestTabIndex(999, STEP, 3), 2);
+    assert.equal(nearestTabIndex(-50, STEP, 3), 0);
+    assert.equal(dropStretch(0, STEP), 0);
+    assert.equal(dropStretch(-41, STEP), 0.5);
+    assert.equal(dropStretch(500, STEP), 1);
+  });
+  it('OTP: cascada de aterrizaje y orden de vaciado por error', () => {
+    assert.deepEqual(
+      landingDelays(0, 6).map((d) => d.delay),
+      [0, 20, 40, 60, 80, 100],
+    );
+    assert.deepEqual(landingDelays(3, 4), [{ index: 3, delay: 0 }]);
+    assert.deepEqual(landingDelays(4, 4), []);
+    assert.deepEqual(landingDelays(6, 5), []); // borrar no aterriza nada
+    assert.equal(OTP_CASCADE_MS, 20);
+    assert.deepEqual(errorClearOrder(6), [5, 4, 3, 2, 1, 0]);
+  });
+  it('confirmación de borrado: singular/plural, con y sin movimientos', () => {
+    assert.equal(deleteConfirmation('account', 'BCR', 1).title, '¿Eliminar «BCR»?');
+    assert.match(
+      deleteConfirmation('account', 'BCR', 1).message,
+      /Se eliminarán también 1 movimiento de esta cuenta/,
+    );
+    assert.match(
+      deleteConfirmation('account', 'BCR', 12).message,
+      /también 12 movimientos de esta cuenta/,
+    );
+    assert.doesNotMatch(deleteConfirmation('account', 'BCR', 0).message, /movimiento/);
+    assert.match(deleteConfirmation('account', 'BCR', 0).message, /no se puede deshacer/);
+    assert.match(
+      deleteConfirmation('category', 'Salud', 1).message,
+      /1 movimiento quedará sin categoría/,
+    );
+    assert.match(
+      deleteConfirmation('category', 'Salud', 3).message,
+      /3 movimientos quedarán sin categoría/,
+    );
+    assert.match(deleteConfirmation('category', 'Salud', 3).message, /no se eliminan/);
+    assert.equal(
+      deleteConfirmation('category', 'Salud', 0).message,
+      'Esta acción no se puede deshacer.',
+    );
+    assert.match(deleteConfirmation('subscription', 'Netflix').message, /costo y su próxima fecha/);
+    assert.match(deleteConfirmation('goal', 'Viaje').message, /avance/);
+  });
+  it('mock: borrar cuenta elimina sus movimientos; borrar categoría los conserva sin categoría', async () => {
+    const repos = createMockRepositories();
+    const [account] = await repos.accounts.list();
+    const before = await repos.transactions.list();
+    const n = await repos.accounts.countTransactions(account!.id);
+    assert.equal(before.filter((t) => t.accountId === account!.id).length, n);
+    const cats = await repos.categories.list();
+    const withCat = before.find((t) => t.categoryId);
+    if (withCat) {
+      const count = await repos.categories.countTransactions(withCat.categoryId!);
+      assert.ok(count >= 1);
+      await repos.categories.delete(withCat.categoryId!);
+      const after = await repos.transactions.list();
+      const kept = after.find((t) => t.id === withCat.id);
+      assert.ok(kept, 'el movimiento se conserva');
+      assert.equal(kept!.categoryId, null);
+      assert.equal(kept!.categoryLabel, 'Sin categoría');
+      assert.equal((await repos.categories.list()).length, cats.length - 1);
+    }
+    await repos.accounts.delete(account!.id);
+    assert.ok(!(await repos.accounts.list()).some((a) => a.id === account!.id));
+    assert.equal(
+      (await repos.transactions.list()).filter((t) => t.accountId === account!.id).length,
+      0,
+    );
+    const [sub] = await repos.subscriptions.list();
+    await repos.subscriptions.delete(sub!.id);
+    assert.ok(!(await repos.subscriptions.list()).some((s) => s.id === sub!.id));
+    const [goal] = await repos.goals.list();
+    await repos.goals.delete(goal!.id);
+    assert.ok(!(await repos.goals.list()).some((g) => g.id === goal!.id));
+    await assert.rejects(() => repos.goals.delete('no-existe'), /No encontramos/);
+  });
+});

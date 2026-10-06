@@ -3,11 +3,15 @@ import type { CategoryRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
 import { categoryFromRow } from '../mappers';
 import type { PigxelClient } from '../types';
+import { countTransactionsBy, deleteById } from './deleteById';
 
 const DUPLICATE = { '23505': 'Ya tienes una categoría con ese nombre' };
 
 export function createCategoryRepository(client: PigxelClient): CategoryRepository {
   return {
+    delete: (id) => deleteById(client, 'categories', id),
+    countTransactions: (id) => countTransactionsBy(client, 'category_id', id),
+
     async list() {
       const { data, error } = await client.from('categories').select('*');
       if (error) throw toFriendlyError(error);

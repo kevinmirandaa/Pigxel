@@ -11,8 +11,10 @@ import {
   Screen,
   ScreenHeader,
   SubscriptionCard,
+  SwipeRow,
   colors,
 } from '@/design-system';
+import { useDeleteItem } from '@/features/deletion';
 import { PLAN_LABEL, useSubscriptions } from '@/features/subscriptions';
 import { formatShortDate } from '@/lib/dates';
 import { formatCurrency } from '@/lib/formatCurrency';
@@ -22,6 +24,7 @@ import { useCurrency } from '@/stores';
 export default function SubscriptionsListScreen() {
   const router = useRouter();
   const subscriptions = useSubscriptions();
+  const del = useDeleteItem('subscription');
   useCurrency();
   return (
     <Screen scroll>
@@ -49,15 +52,21 @@ export default function SubscriptionsListScreen() {
           />
         ) : (
           subscriptions.data.map((s) => (
-            <SubscriptionCard
+            <SwipeRow
               key={s.id}
-              emoji={s.icon}
-              name={s.name}
-              cost={formatCurrency(s.cost)}
-              plan={PLAN_LABEL[s.plan]}
-              nextDate={`Próxima fecha: ${formatShortDate(parseLocalDate(s.nextChargeAt))}`}
-              inactive={s.status === 'inactive'}
-            />
+              accessibilityLabel={`Suscripción ${s.name}`}
+              confirm={() => del.confirm(s.id, s.name)}
+              onDelete={() => del.remove(s.id)}
+            >
+              <SubscriptionCard
+                emoji={s.icon}
+                name={s.name}
+                cost={formatCurrency(s.cost)}
+                plan={PLAN_LABEL[s.plan]}
+                nextDate={`Próxima fecha: ${formatShortDate(parseLocalDate(s.nextChargeAt))}`}
+                inactive={s.status === 'inactive'}
+              />
+            </SwipeRow>
           ))
         )}
       </Content>

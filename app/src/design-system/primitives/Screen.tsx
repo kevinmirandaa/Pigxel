@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAX_SCREEN_WIDTH, SCREEN_MARGIN, colors, layout } from '../tokens';
+import { closeOpenSwipeRow, consumeSwipeRowTouch } from './swipeRegistry';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -62,6 +63,7 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
       refreshControl={refreshControl}
+      onScrollBeginDrag={closeOpenSwipeRow}
     >
       {children}
     </ScrollView>
@@ -79,7 +81,13 @@ export function Screen({
   );
 
   const content = (
-    <View style={[styles.flex, { backgroundColor }]}>
+    <View
+      style={[styles.flex, { backgroundColor }]}
+      onTouchStart={() => {
+        // Tocar fuera de una fila deslizada la cierra (el toque dentro de una fila no cuenta).
+        if (!consumeSwipeRowTouch()) closeOpenSwipeRow();
+      }}
+    >
       {body}
       {footer}
     </View>

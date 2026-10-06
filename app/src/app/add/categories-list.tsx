@@ -9,15 +9,18 @@ import {
   GlassButton,
   InlineMessage,
   ListRow,
+  SwipeRow,
   Screen,
   ScreenHeader,
   colors,
 } from '@/design-system';
 import { useCategories } from '@/features/categories';
+import { useDeleteItem } from '@/features/deletion';
 
 export default function CategoriesListScreen() {
   const router = useRouter();
   const categories = useCategories();
+  const del = useDeleteItem('category');
   return (
     <Screen scroll>
       <ScreenHeader
@@ -44,7 +47,16 @@ export default function CategoriesListScreen() {
             onAction={() => router.push('/add/category')}
           />
         ) : (
-          categories.data.map((c) => <ListRow key={c.id} emoji={c.icon} title={c.name} />)
+          categories.data.map((c) => (
+            <SwipeRow
+              key={c.id}
+              accessibilityLabel={`Categoría ${c.name}`}
+              confirm={() => del.confirm(c.id, c.name)}
+              onDelete={() => del.remove(c.id)}
+            >
+              <ListRow emoji={c.icon} title={c.name} />
+            </SwipeRow>
+          ))
         )}
       </Content>
     </Screen>

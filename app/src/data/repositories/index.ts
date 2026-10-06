@@ -41,11 +41,22 @@ export interface AccountRepository {
     description?: string | null;
   }): Promise<Account>;
   getTotalBalance(): Promise<number>;
+  /**
+   * Elimina la cuenta. Sus movimientos se eliminan también (`on delete cascade`): avisa antes con
+   * `countTransactions`.
+   */
+  delete(id: Id): Promise<void>;
+  /** Movimientos que se perderían al borrar la cuenta. */
+  countTransactions(id: Id): Promise<number>;
 }
 
 export interface CategoryRepository {
   list(): Promise<Category[]>;
   create(input: { name: string; icon: Emoji }): Promise<Category>;
+  /** Elimina la categoría; sus movimientos se conservan y quedan "Sin categoría" (`on delete set null`). */
+  delete(id: Id): Promise<void>;
+  /** Movimientos que quedarían sin categoría. */
+  countTransactions(id: Id): Promise<number>;
 }
 
 export interface TransactionFilter {
@@ -87,6 +98,7 @@ export interface SubscriptionRepository {
   }): Promise<Subscription>;
   /** Suma de las suscripciones ACTIVAS normalizada a mensual (semanal ×52/12, anual ÷12), entera. */
   getMonthlyCost(): Promise<number>;
+  delete(id: Id): Promise<void>;
 }
 
 export interface GoalRepository {
@@ -97,6 +109,7 @@ export interface GoalRepository {
     targetAmount: number;
     initialAmount: number;
   }): Promise<Goal>;
+  delete(id: Id): Promise<void>;
 }
 
 export interface SettingsRepository {

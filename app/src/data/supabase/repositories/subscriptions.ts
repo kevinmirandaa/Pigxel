@@ -5,12 +5,15 @@ import type { SubscriptionRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
 import { subscriptionFromRow } from '../mappers';
 import type { PigxelClient } from '../types';
+import { deleteById } from './deleteById';
 
 const PLANS: SubscriptionPlan[] = ['weekly', 'monthly', 'yearly'];
 const STATUSES: SubscriptionStatus[] = ['active', 'inactive'];
 
 export function createSubscriptionRepository(client: PigxelClient): SubscriptionRepository {
   return {
+    delete: (id) => deleteById(client, 'subscriptions', id),
+
     async list() {
       const { data, error } = await client
         .from('subscriptions')

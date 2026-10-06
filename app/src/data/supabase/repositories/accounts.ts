@@ -1,6 +1,7 @@
 import { validateEmoji } from '../../../lib/emoji';
 import type { AccountRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
+import { countTransactionsBy, deleteById } from './deleteById';
 import { accountFromRow } from '../mappers';
 import type { PigxelClient } from '../types';
 
@@ -51,6 +52,9 @@ export function createAccountRepository(client: PigxelClient): AccountRepository
       if (error) throw toFriendlyError(error);
       return accountFromRow(data, data.initial_amount);
     },
+
+    delete: (id) => deleteById(client, 'accounts', id),
+    countTransactions: (id) => countTransactionsBy(client, 'account_id', id),
 
     async getTotalBalance() {
       const byId = await balances();

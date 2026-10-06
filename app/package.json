@@ -70,6 +70,7 @@
     "docs:icons": "tsx scripts/build-icon-docs.ts",
     "test:forms-flow": "tsx --env-file=.env scripts/test-forms-flow.ts",
     "test:settings-flow": "tsx --env-file=.env scripts/test-settings-flow.ts",
+    "test:delete-flow": "tsx --env-file=.env scripts/test-delete-flow.ts",
     "test:auth-flow": "tsx --env-file=.env scripts/test-auth-flow.ts"
   },
   "private": true

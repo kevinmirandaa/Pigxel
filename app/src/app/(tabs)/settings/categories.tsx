@@ -12,14 +12,17 @@ import {
   ScreenHeader,
   SettingsGroup,
   SettingsRow,
+  SwipeRow,
   Text,
   colors,
 } from '@/design-system';
 import { useCategories } from '@/features/categories';
+import { useDeleteItem } from '@/features/deletion';
 
 export default function SettingsCategoriesScreen() {
   const router = useRouter();
   const categories = useCategories();
+  const del = useDeleteItem('category');
   return (
     <Screen scroll tabBar>
       <ScreenHeader
@@ -46,7 +49,15 @@ export default function SettingsCategoriesScreen() {
         ) : (
           <SettingsGroup>
             {categories.data.map((c) => (
-              <SettingsRow key={c.id} emoji={c.icon} title={c.name} trailing="none" />
+              <SwipeRow
+                key={c.id}
+                inGroup
+                accessibilityLabel={`Categoría ${c.name}`}
+                confirm={() => del.confirm(c.id, c.name)}
+                onDelete={() => del.remove(c.id)}
+              >
+                <SettingsRow emoji={c.icon} title={c.name} trailing="none" />
+              </SwipeRow>
             ))}
           </SettingsGroup>
         )}

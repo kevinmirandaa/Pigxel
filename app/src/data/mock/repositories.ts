@@ -28,6 +28,7 @@ export function createMockRepositories(): Repositories {
   const transactions = [...seed.transactions];
   const subscriptions = [...seed.subscriptions];
   const goals = [...seed.goals];
+  let balanceOffset = 0; // saldo de cuentas borradas (el total del mock es una constante de ejemplo)
   let profile = { ...seed.profile };
   let settings = { ...seed.settings };
 
@@ -79,7 +80,19 @@ export function createMockRepositories(): Repositories {
       accounts.push(account);
       return delay(account);
     },
-    getTotalBalance: () => delay(seed.MOCK_TOTAL_BALANCE),
+    getTotalBalance: () => delay(seed.MOCK_TOTAL_BALANCE + balanceOffset),
+    async delete(id) {
+      const i = accounts.findIndex((a) => a.id === id);
+      if (i < 0) throw new Error('No encontramos ese elemento');
+      balanceOffset -= accounts[i]!.balance;
+      accounts.splice(i, 1);
+      // Igual que la base de datos: los movimientos de la cuenta se eliminan con ella.
+      for (let k = transactions.length - 1; k >= 0; k -= 1) {
+        if (transactions[k]!.accountId === id) transactions.splice(k, 1);
+      }
+      return delay(undefined);
+    },
+    countTransactions: (id) => delay(transactions.filter((t) => t.accountId === id).length),
   };
 
   const categoriesRepo: CategoryRepository = {
@@ -89,6 +102,21 @@ export function createMockRepositories(): Repositories {
       categories.push(category);
       return delay(category);
     },
+    async delete(id) {
+      const i = categories.findIndex((c) => c.id === id);
+      if (i < 0) throw new Error('No encontramos ese elemento');
+      categories.splice(i, 1);
+      // Igual que la base de datos: los movimientos se conservan sin categoría.
+      for (const t of transactions) {
+        if (t.categoryId === id) {
+          t.categoryId = null;
+          t.categoryLabel = t.type === 'income' ? 'Ingreso' : 'Sin categoría';
+          t.icon = t.type === 'income' ? '💰' : '💸';
+        }
+      }
+      return delay(undefined);
+    },
+    countTransactions: (id) => delay(transactions.filter((t) => t.categoryId === id).length),
   };
 
   const transactionsRepo: TransactionRepository = {
@@ -145,6 +173,12 @@ export function createMockRepositories(): Repositories {
       subscriptions.push(sub);
       return delay(sub);
     },
+    async delete(id) {
+      const i = subscriptions.findIndex((s) => s.id === id);
+      if (i < 0) throw new Error('No encontramos ese elemento');
+      subscriptions.splice(i, 1);
+      return delay(undefined);
+    },
     async getMonthlyCost() {
       const total = subscriptions
         .filter((sub) => sub.status === 'active')
@@ -166,6 +200,12 @@ export function createMockRepositories(): Repositories {
       };
       goals.push(goal);
       return delay(goal);
+    },
+    async delete(id) {
+      const i = goals.findIndex((g) => g.id === id);
+      if (i < 0) throw new Error('No encontramos ese elemento');
+      goals.splice(i, 1);
+      return delay(undefined);
     },
   };
 

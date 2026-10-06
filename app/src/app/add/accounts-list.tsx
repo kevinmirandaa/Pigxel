@@ -9,15 +9,18 @@ import {
   GlassButton,
   InlineMessage,
   ListRow,
+  SwipeRow,
   Screen,
   ScreenHeader,
   colors,
 } from '@/design-system';
 import { useAccounts } from '@/features/accounts';
+import { useDeleteItem } from '@/features/deletion';
 
 export default function AccountsListScreen() {
   const router = useRouter();
   const accounts = useAccounts();
+  const del = useDeleteItem('account');
   return (
     <Screen scroll>
       <ScreenHeader
@@ -44,7 +47,16 @@ export default function AccountsListScreen() {
             onAction={() => router.push('/add/account')}
           />
         ) : (
-          accounts.data.map((a) => <ListRow key={a.id} emoji={a.icon} title={a.name} />)
+          accounts.data.map((a) => (
+            <SwipeRow
+              key={a.id}
+              accessibilityLabel={`Cuenta ${a.name}`}
+              confirm={() => del.confirm(a.id, a.name)}
+              onDelete={() => del.remove(a.id)}
+            >
+              <ListRow emoji={a.icon} title={a.name} />
+            </SwipeRow>
+          ))
         )}
       </Content>
     </Screen>
