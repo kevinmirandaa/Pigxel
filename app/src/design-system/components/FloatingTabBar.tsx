@@ -72,7 +72,7 @@ export function TabBarView({ activeIndex, onPressTab }: TabBarViewProps) {
     .onUpdate((e) => {
       const next = indicatorLeftAt(e.x, STEP, ACTIVE_W, count);
       target.set(next);
-      left.set(reduced ? next : withSpring(next, motion.dropSpring));
+      left.set(next); // sigue al dedo sin resorte (un resorte por fotograma se siente duro)
       const index = nearestTabIndex(next, STEP, count);
       if (index !== hover.get()) {
         hover.set(index);
@@ -115,6 +115,7 @@ export function TabBarView({ activeIndex, onPressTab }: TabBarViewProps) {
                 accessibilityState={{ selected: focused }}
                 haptic={!focused}
                 pressScale={false}
+                dim={false}
                 onPress={() => onPressTab(i)}
                 style={[styles.item, { left: i * STEP, width: ACTIVE_W }]}
               >

@@ -30,6 +30,12 @@ export interface SwipeRowProps {
   inGroup?: boolean;
 }
 
+/** Resorte de la fila. Lleva 'worklet' porque se llama desde los gestos (hilo de UI): sin esto, la app se cierra. */
+function settleTo(to: number, reduced: boolean) {
+  'worklet';
+  return reduced ? withTiming(to, { duration: 0 }) : withSpring(to, motion.swipeSpring);
+}
+
 /**
  * Fila que se desliza a la IZQUIERDA para eliminar: revela bajo ella un botón rojo "Eliminar" (rojo por ser
  * destructivo). Un deslizamiento largo (o tocar el botón) pide confirmación; si se cancela la fila vuelve con
@@ -54,8 +60,7 @@ export function SwipeRow({
   const [open, setOpen] = useState(false);
   const busy = useSharedValue(false);
 
-  const settle = (to: number) =>
-    reduced ? withTiming(to, { duration: 0 }) : withSpring(to, motion.swipeSpring);
+  const settle = (to: number) => settleTo(to, reduced);
 
   const close = () => {
     x.set(settle(0));
