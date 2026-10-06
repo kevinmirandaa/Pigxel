@@ -6,7 +6,6 @@ import { goBackOr } from '@/core/navigation';
 import {
   Content,
   EmptyState,
-  GlassButton,
   GoalCard,
   InlineMessage,
   Screen,
@@ -26,17 +25,7 @@ export default function GoalsListScreen() {
   useCurrency();
   return (
     <Screen scroll>
-      <ScreenHeader
-        title="Objetivos"
-        onBack={() => goBackOr(router, '/add')}
-        right={
-          <GlassButton
-            icon="plus"
-            accessibilityLabel="Agregar objetivo"
-            onPress={() => router.push('/add/goal')}
-          />
-        }
-      />
+      <ScreenHeader title="Objetivos" onBack={() => goBackOr(router, '/add')} />
       <Content style={styles.list}>
         {goals.isPending ? (
           <ActivityIndicator color={colors.textSecondary} />

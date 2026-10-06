@@ -6,7 +6,6 @@ import { goBackOr } from '@/core/navigation';
 import {
   Content,
   EmptyState,
-  GlassButton,
   InlineMessage,
   ListRow,
   SwipeRow,
@@ -23,17 +22,7 @@ export default function CategoriesListScreen() {
   const del = useDeleteItem('category');
   return (
     <Screen scroll>
-      <ScreenHeader
-        title="Categorías"
-        onBack={() => goBackOr(router, '/add')}
-        right={
-          <GlassButton
-            icon="plus"
-            accessibilityLabel="Agregar categoría"
-            onPress={() => router.push('/add/category')}
-          />
-        }
-      />
+      <ScreenHeader title="Categorías" onBack={() => goBackOr(router, '/add')} />
       <Content style={styles.list}>
         {categories.isPending ? (
           <ActivityIndicator color={colors.textSecondary} />

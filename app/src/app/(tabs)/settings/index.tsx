@@ -78,7 +78,7 @@ export default function SettingsScreen() {
   return (
     <Screen scroll tabBar>
       <ScreenHeader variant="tab" title="Ajustes" />
-      <Content margin={39} style={styles.body}>
+      <Content style={styles.body}>
         {GROUPS.map((group) => (
           <View key={group.title} style={styles.group}>
             <SectionTitle size="large">{group.title}</SectionTitle>

@@ -55,6 +55,7 @@ export type TextVariant =
   | 'authTitle'
   | 'authSubtitle'
   | 'detailTitle'
+  | 'navTitle'
   | 'rowLabel'
   | 'rowDetail'
   | 'description'
@@ -78,6 +79,8 @@ export const textVariants: Record<TextVariant, TextStyle> = {
   authSubtitle: { ...font('regular'), fontSize: fontSize.heading, lineHeight: 24 },
   // Pantallas de detalle (capas "Título", "Etiqueta", "Detalle", "Descripción" del Figma).
   detailTitle: { ...font('bold'), fontSize: fontSize.title, lineHeight: 35 },
+  // Título centrado y pequeño de las pantallas secundarias (estilo barra de navegación de iOS).
+  navTitle: { ...font('semibold'), fontSize: 17, lineHeight: 22 },
   rowLabel: { ...font('bold'), fontSize: fontSize.row, lineHeight: 19 },
   rowDetail: { ...font('regular'), fontSize: fontSize.micro, lineHeight: 16 },
   description: { ...font('regular'), fontSize: fontSize.caption, lineHeight: 19 },

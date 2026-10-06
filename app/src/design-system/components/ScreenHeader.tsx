@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '../primitives/Text';
-import { SCREEN_MARGIN, layout } from '../tokens';
+import { layout } from '../tokens';
 import { GlassButton } from './GlassButton';
 
 export interface ScreenHeaderProps {
@@ -32,23 +32,23 @@ export function ScreenHeader({ title, onBack, right, variant = 'detail' }: Scree
     );
   }
   return (
-    <View>
-      <View style={styles.topRow}>
+    <View style={styles.detailRow}>
+      <View style={styles.side}>
         {onBack ? (
           <GlassButton icon="chevron-left" accessibilityLabel="Volver" onPress={onBack} />
-        ) : (
-          <View style={styles.backSpacer} />
-        )}
-        {right ? <View style={styles.detailActions}>{right}</View> : null}
+        ) : null}
       </View>
-      <Text
-        variant="detailTitle"
-        style={styles.detailTitle}
-        numberOfLines={2}
-        accessibilityRole="header"
-      >
-        {title}
-      </Text>
+      <View style={[styles.side, styles.sideEnd]}>{right}</View>
+      <View pointerEvents="none" style={styles.titleLayer}>
+        <Text
+          variant="navTitle"
+          numberOfLines={1}
+          accessibilityRole="header"
+          style={styles.navTitle}
+        >
+          {title}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -68,33 +68,40 @@ export function HeaderActions({
 }
 
 const styles = StyleSheet.create({
-  topRow: {
+  // Pantallas secundarias: [atrás] · título centrado y pequeño · [acción]. Mismo margen lateral que el contenido.
+  detailRow: {
     marginTop: layout.backButtonTop,
+    marginBottom: 24,
     paddingHorizontal: layout.backButtonLeft,
     height: layout.glassButtonSize,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backSpacer: { width: layout.glassButtonSize },
-  // Mismo margen que el botón de retroceso (20 pt): antes 7 pt extra descuadraban el "+" a 27 pt del borde.
-  detailActions: { marginRight: 0 },
-  // El título está 28 pt bajo el botón (20 + 50 + 28 = 98).
-  detailTitle: {
-    marginTop: layout.titleTop - (layout.backButtonTop + layout.glassButtonSize),
-    marginHorizontal: SCREEN_MARGIN,
+  side: { width: layout.glassButtonSize, height: layout.glassButtonSize, justifyContent: 'center' },
+  sideEnd: { alignItems: 'flex-end' },
+  // El título ocupa toda la fila (centrado real) con espacio para los botones a cada lado.
+  titleLayer: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: layout.backButtonLeft + layout.glassButtonSize + 12,
+    right: layout.backButtonLeft + layout.glassButtonSize + 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  navTitle: { textAlign: 'center' },
+  // Pestañas principales: título 32 y botones de vidrio centrados con él, mismos márgenes izquierdo y derecho.
   tabRow: {
-    marginTop: layout.tabTitleTop - 0,
+    marginTop: layout.tabTitleTop,
     paddingLeft: layout.tabTitleLeft,
     paddingRight: layout.headerButtonsRight,
-    height: 50,
+    height: layout.glassButtonSize,
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
   tabTitle: { flexShrink: 1 },
-  // Los botones están en y=40; el título, en y=45 → los botones suben 5 pt respecto al título.
-  tabActions: { marginTop: layout.headerButtonsTop - layout.tabTitleTop },
+  tabActions: { justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center' },
 });

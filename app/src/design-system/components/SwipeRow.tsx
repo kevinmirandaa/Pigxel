@@ -121,10 +121,10 @@ export function SwipeRow({
     .onEnd((e) => {
       const decision = swipeDecision(x.get(), e.velocityX, width.get());
       if (decision === 'close') {
-        x.set(settle(0));
+        x.set(settleTo(0, reduced));
         runOnJS(close)();
       } else {
-        x.set(settle(-SWIPE_REVEAL));
+        x.set(settleTo(-SWIPE_REVEAL, reduced));
         runOnJS(markOpen)();
         if (decision === 'delete') runOnJS(request)();
       }

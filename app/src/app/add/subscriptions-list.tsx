@@ -6,7 +6,6 @@ import { goBackOr } from '@/core/navigation';
 import {
   Content,
   EmptyState,
-  GlassButton,
   InlineMessage,
   Screen,
   ScreenHeader,
@@ -28,17 +27,7 @@ export default function SubscriptionsListScreen() {
   useCurrency();
   return (
     <Screen scroll>
-      <ScreenHeader
-        title="Suscripciones"
-        onBack={() => goBackOr(router, '/add')}
-        right={
-          <GlassButton
-            icon="plus"
-            accessibilityLabel="Agregar suscripción"
-            onPress={() => router.push('/add/subscription')}
-          />
-        }
-      />
+      <ScreenHeader title="Suscripciones" onBack={() => goBackOr(router, '/add')} />
       <Content style={styles.list}>
         {subscriptions.isPending ? (
           <ActivityIndicator color={colors.textSecondary} />

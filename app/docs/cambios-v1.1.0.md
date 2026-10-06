@@ -42,3 +42,11 @@ Los componentes de React Bits (`CodeSlots`, `SwipeRow`, `Shredder`) son web y no
 
 - **Eliminar movimientos en Actividad:** no hay `delete` de movimientos en los repositorios y habría que decidir el efecto sobre saldos y gráfica; queda **pendiente** para una versión posterior.
 - No se mezcló nada con lo "fuera de esta versión" (ver `docs/hoja-de-ruta.md`).
+
+## Correcciones posteriores (v1.1.0-fix)
+- **Cierre al eliminar:** el resorte de `SwipeRow` se llamaba desde el gesto (hilo de UI) a través de una función normal; ahora el gesto llama directamente a `settleTo` (marcada `'worklet'`). Cualquier excepción en el hilo de UI cierra Expo Go.
+- **`Pressable`:** ya no pasa una función de estilo a un componente animado (perdía el diseño); respeta la opacidad de quien llama; `dim={false}` en la barra de pestañas; la gota sigue el dedo sin resorte por fotograma.
+- **Cabecera de pantallas secundarias (`ScreenHeader` detail):** título CENTRADO y pequeño (17, semibold) entre el botón atrás y la acción; el botón y el contenido comparten el mismo margen lateral (36 pt), así tarjetas, botones y títulos quedan alineados y simétricos. Antes: botones a 20 pt y contenido a 36 pt.
+- **Pestañas principales:** el título sube (45 → 28 pt) y los botones de vidrio se centran verticalmente con él; márgenes izquierdo/derecho iguales (36 pt). Ajustes usa 36 pt (antes 39) como las demás.
+- **Agregar › listas (Cuentas, Categorías, Suscripciones, Objetivos):** sin botón "+" en la cabecera; se agrega desde la fila "+" del menú Agregar o desde el estado vacío. Ajustes › listas mantienen su "+".
+- Excluidas: pantallas de autenticación (bienvenida, inicio de sesión, código…), que conservan su diseño de marca.
