@@ -1448,20 +1448,13 @@ describe('lote 7.5 · ajustes de la app', () => {
   it('preferencias de notificaciones', () => {
     assert.deepEqual(
       NOTIFICATION_ITEMS.map((i) => i.key),
-      ['subscriptions', 'goals', 'limit', 'activity', 'news'],
+      ['subscriptions', 'goals'],
     );
-    const prefs = {
-      subscriptions: true,
-      goals: true,
-      limit: true,
-      activity: false,
-      news: true,
-      email: true,
-    };
-    const next = withNotificationPref(prefs, 'activity', true);
-    assert.equal(next.activity, true);
-    assert.equal(prefs.activity, false);
-    assert.deepEqual({ ...next, activity: false }, prefs);
+    const prefs = { subscriptions: true, goals: false, email: true };
+    const next = withNotificationPref(prefs, 'goals', true);
+    assert.equal(next.goals, true);
+    assert.equal(prefs.goals, false);
+    assert.deepEqual({ ...next, goals: false }, prefs);
     assert.equal(APPEARANCE_OPTIONS.length, 3);
     assert.deepEqual(
       LANGUAGE_OPTIONS.map((l) => l.value),
@@ -1641,5 +1634,196 @@ describe('v1.1.0 · movimiento', () => {
     await repos.goals.delete(goal!.id);
     assert.ok(!(await repos.goals.list()).some((g) => g.id === goal!.id));
     await assert.rejects(() => repos.goals.delete('no-existe'), /No encontramos/);
+  });
+});
+
+// ───────── v1.3.0 · avisos, pagar suscripción y abonar ─────────
+import { applyContribution } from '../src/features/goals/contribute';
+import { buildInbox, dueText } from '../src/features/notifications/inbox';
+import { buildReminders, reminderAt } from '../src/features/notifications/reminders';
+import { EMPTY_STATE, parseNotifState, withThreshold } from '../src/features/notifications/state';
+import {
+  goalPercent,
+  newlyCrossed,
+  reachedThreshold,
+} from '../src/features/notifications/thresholds';
+import { firstChargeDate } from '../src/features/subscriptions/firstCharge';
+import { nextChargeAfterPayment, toLocalDateString as ymd } from '../src/lib/planPeriod';
+
+describe('v1.3.0 · fechas de cobro', () => {
+  const next = (from: string, plan: 'weekly' | 'monthly' | 'yearly', today = '2026-01-01') =>
+    ymd(nextChargeAfterPayment(parseLocalDate(from), plan, parseLocalDate(today)));
+  it('semanal +7 días, mensual +1 mes, anual +1 año', () => {
+    assert.equal(next('2026-10-07', 'weekly', '2026-10-07'), '2026-10-14');
+    assert.equal(next('2026-10-07', 'monthly', '2026-10-07'), '2026-11-07');
+    assert.equal(next('2026-10-07', 'yearly', '2026-10-07'), '2027-10-07');
+  });
+  it('31 de enero → 28 de febrero (y 29 en bisiesto)', () => {
+    assert.equal(next('2026-01-31', 'monthly'), '2026-02-28');
+    assert.equal(next('2028-01-31', 'monthly'), '2028-02-29');
+  });
+  it('29 de febrero bisiesto + 1 año → 28 de febrero', () => {
+    assert.equal(next('2028-02-29', 'yearly', '2028-02-29'), '2029-02-28');
+  });
+  it('atrasada: sigue avanzando hasta una fecha posterior a hoy', () => {
+    assert.equal(next('2026-07-07', 'monthly', '2026-10-07'), '2026-11-07');
+    assert.equal(next('2026-09-01', 'weekly', '2026-10-07'), '2026-10-13');
+  });
+  it('primer cobro elegible: hoy, mañana o según plan', () => {
+    const now = new Date(2026, 9, 7, 15, 30);
+    assert.equal(firstChargeDate('today', 'monthly', now), '2026-10-07');
+    assert.equal(firstChargeDate('tomorrow', 'monthly', now), '2026-10-08');
+    assert.equal(firstChargeDate('plan', 'monthly', now), '2026-11-07');
+    assert.equal(firstChargeDate('plan', 'weekly', now), '2026-10-14');
+    assert.equal(firstChargeDate('tomorrow', 'weekly', new Date(2026, 11, 31)), '2027-01-01');
+  });
+});
+
+describe('v1.3.0 · abonar a un objetivo', () => {
+  it('suma, nunca pasa de la meta ni baja de 0', () => {
+    assert.equal(applyContribution(20_000, 100_000, 30_000), 50_000);
+    assert.equal(applyContribution(90_000, 100_000, 50_000), 100_000);
+    assert.equal(applyContribution(100_000, 100_000, 1), 100_000);
+    assert.equal(applyContribution(-5, 100, 10), 10);
+  });
+  it('rechaza abonos no enteros, cero o negativos', () => {
+    for (const bad of [0, -1, 1.5, Number.NaN])
+      assert.throws(() => applyContribution(0, 100, bad), /mayor que 0/);
+  });
+});
+
+describe('v1.3.0 · umbrales de objetivos', () => {
+  it('avance entero hacia abajo; 100 solo con la meta completa', () => {
+    assert.equal(goalPercent({ currentAmount: 996, targetAmount: 1000 }), 99);
+    assert.equal(goalPercent({ currentAmount: 1000, targetAmount: 1000 }), 100);
+    assert.equal(goalPercent({ currentAmount: 0, targetAmount: 0 }), 0);
+  });
+  it('mayor umbral alcanzado', () => {
+    assert.equal(reachedThreshold(49), null);
+    assert.equal(reachedThreshold(50), 50);
+    assert.equal(reachedThreshold(80), 75);
+    assert.equal(reachedThreshold(90), 90);
+    assert.equal(reachedThreshold(100), 100);
+  });
+  it('cruzar varios a la vez avisa solo el mayor; nunca repite', () => {
+    assert.equal(newlyCrossed(80, undefined, 40), 75);
+    assert.equal(newlyCrossed(80, 75, 40), null);
+    assert.equal(newlyCrossed(95, 75, 80), 90);
+    assert.equal(newlyCrossed(100, 90, 95), 100);
+    assert.equal(newlyCrossed(100, 100, 100), null);
+  });
+  it('lo ya alcanzado antes de abonar no se avisa', () => {
+    assert.equal(newlyCrossed(60, undefined, 55), null);
+    assert.equal(newlyCrossed(60, undefined, 45), 50);
+    assert.equal(newlyCrossed(30, undefined, 10), null);
+  });
+});
+
+describe('v1.3.0 · bandeja y avisos', () => {
+  const today = new Date(2026, 9, 7, 12, 0);
+  const sub = (id: string, charge: string, over: object = {}) => ({
+    id,
+    name: `Sub ${id}`,
+    icon: '📺',
+    cost: 5000,
+    status: 'active' as const,
+    plan: 'monthly' as const,
+    nextChargeAt: parseLocalDate(charge).toISOString(),
+    ...over,
+  });
+  const goal = (id: string, current: number, target = 100) => ({
+    id,
+    name: `Meta ${id}`,
+    icon: '🎯',
+    targetAmount: target,
+    currentAmount: current,
+    progressPercent: current,
+  });
+  const prefs = { subscriptions: true, goals: true };
+
+  it('suscripciones: hoy y vencidas sí; futuras e inactivas no', () => {
+    const items = buildInbox({
+      subscriptions: [
+        sub('a', '2026-10-07'),
+        sub('b', '2026-10-05'),
+        sub('c', '2026-10-08'),
+        sub('d', '2026-10-01', { status: 'inactive' }),
+      ],
+      goals: [],
+      prefs,
+      seen: {},
+      today,
+    });
+    assert.deepEqual(
+      items.map((i) => i.id),
+      ['sub-b', 'sub-a'],
+    );
+    assert.equal(items[0]!.kind === 'subscription' && items[0]!.overdueDays, 2);
+    assert.equal(dueText(0), 'Se cobra hoy');
+    assert.equal(dueText(1), 'Venció hace 1 día');
+    assert.equal(dueText(3), 'Venció hace 3 días');
+  });
+  it('objetivos: umbral más alto aún no visto; lo visto no reaparece', () => {
+    const goals = [goal('x', 80), goal('y', 40), goal('z', 100)];
+    const first = buildInbox({ subscriptions: [], goals, prefs, seen: {}, today });
+    assert.deepEqual(
+      first.map((i) => i.kind === 'goal' && [i.goal.id, i.threshold]),
+      [
+        ['z', 100],
+        ['x', 75],
+      ],
+    );
+    const seen = buildInbox({ subscriptions: [], goals, prefs, seen: { x: 75, z: 100 }, today });
+    assert.equal(seen.length, 0);
+    const grew = buildInbox({
+      subscriptions: [],
+      goals: [goal('x', 92)],
+      prefs,
+      seen: { x: 75 },
+      today,
+    });
+    assert.equal(grew[0]!.kind === 'goal' && grew[0]!.threshold, 90);
+  });
+  it('interruptores apagados vacían su parte de la bandeja', () => {
+    const args = {
+      subscriptions: [sub('a', '2026-10-07')],
+      goals: [goal('x', 80)],
+      seen: {},
+      today,
+    };
+    assert.equal(buildInbox({ ...args, prefs: { subscriptions: false, goals: true } }).length, 1);
+    assert.equal(buildInbox({ ...args, prefs: { subscriptions: true, goals: false } }).length, 1);
+    assert.equal(buildInbox({ ...args, prefs: { subscriptions: false, goals: false } }).length, 0);
+  });
+  it('avisos locales: 9:00 del día de cobro, solo activas y a futuro', () => {
+    const morning = new Date(2026, 9, 7, 7, 0);
+    const at = reminderAt(sub('a', '2026-10-07') as never, morning);
+    assert.equal(at?.getHours(), 9);
+    assert.equal(at?.getDate(), 7);
+    assert.equal(reminderAt(sub('a', '2026-10-07') as never, new Date(2026, 9, 7, 10, 0)), null);
+    const list = buildReminders(
+      [
+        sub('a', '2026-10-09'),
+        sub('b', '2026-10-08'),
+        sub('c', '2026-10-08', { status: 'inactive' }),
+        sub('d', '2026-10-01'),
+      ] as never,
+      morning,
+    );
+    assert.deepEqual(
+      list.map((r) => r.identifier),
+      ['sub-b', 'sub-a'],
+    );
+    assert.match(list[0]!.title, /Hoy se cobra «Sub b»/);
+  });
+  it('registro local: lectura segura y umbral que nunca retrocede', () => {
+    assert.deepEqual(parseNotifState(null), EMPTY_STATE);
+    assert.deepEqual(parseNotifState('{roto'), EMPTY_STATE);
+    assert.deepEqual(parseNotifState('{"announced":{"a":50},"seen":{"a":"x"}}'), {
+      announced: { a: 50 },
+      seen: {},
+    });
+    assert.equal(withThreshold({ a: 90 }, 'a', 50).a, 90);
+    assert.equal(withThreshold({ a: 50 }, 'a', 75).a, 75);
   });
 });

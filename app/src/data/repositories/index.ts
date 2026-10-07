@@ -93,7 +93,14 @@ export interface SubscriptionRepository {
     cost: number;
     status: SubscriptionStatus;
     plan: SubscriptionPlan;
+    /** Fecha del primer cobro ("2026-10-11"). Sin ella: hoy + 1 semana / mes / año según el plan. */
+    firstChargeAt?: string;
   }): Promise<Subscription>;
+  /**
+   * Marca la suscripción como pagada: avanza su próxima fecha de cobro según el plan (nunca rebaja saldos;
+   * el gasto lo crea quien llama). Devuelve la suscripción actualizada.
+   */
+  markPaid(id: Id): Promise<Subscription>;
   /** Suma de las suscripciones ACTIVAS normalizada a mensual (semanal ×52/12, anual ÷12), entera. */
   getMonthlyCost(): Promise<number>;
   delete(id: Id): Promise<void>;
@@ -107,6 +114,11 @@ export interface GoalRepository {
     targetAmount: number;
     initialAmount: number;
   }): Promise<Goal>;
+  /**
+   * Abona al ahorro del objetivo (registro manual: NO mueve dinero de ninguna cuenta). Entero mayor que 0; el
+   * ahorro nunca supera la meta. Devuelve el objetivo actualizado.
+   */
+  contribute(id: Id, amount: number): Promise<Goal>;
   delete(id: Id): Promise<void>;
 }
 

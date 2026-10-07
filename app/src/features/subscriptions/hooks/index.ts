@@ -20,3 +20,12 @@ export function useSubscriptions() {
     queryFn: () => getRepositories().subscriptions.list(),
   });
 }
+
+/** Marca una suscripción como pagada: avanza su próxima fecha de cobro (el gasto lo crea el formulario). */
+export function useMarkSubscriptionPaid() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getRepositories().subscriptions.markPaid(id),
+    onSuccess: () => invalidateFinancialQueries(queryClient),
+  });
+}

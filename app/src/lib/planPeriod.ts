@@ -24,6 +24,19 @@ export function addPlanPeriod(from: Date, plan: SubscriptionPlan): Date {
   }
 }
 
+/**
+ * Próxima fecha de cobro tras PAGAR: avanza un periodo desde la fecha de cobro actual y, si aún quedara en el
+ * pasado o en hoy (suscripción muy atrasada), sigue avanzando hasta una fecha posterior a `today`.
+ */
+export function nextChargeAfterPayment(current: Date, plan: SubscriptionPlan, today: Date): Date {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let next = addPlanPeriod(current, plan);
+  for (let i = 0; i < 1000 && next.getTime() <= day.getTime(); i += 1) {
+    next = addPlanPeriod(next, plan);
+  }
+  return next;
+}
+
 /** "2026-10-11" en hora local (formato de la columna `date`). */
 export function toLocalDateString(date: Date): string {
   const y = String(date.getFullYear()).padStart(4, '0');

@@ -39,6 +39,8 @@ interface Props {
   items: ManageItem[] | undefined;
   isPending: boolean;
   isError: boolean;
+  /** Tocar una fila (p. ej. "Abonar" en objetivos). */
+  onItemPress?: (id: string) => void;
 }
 
 /**
@@ -56,6 +58,7 @@ export function ManageListScreen({
   items,
   isPending,
   isError,
+  onItemPress,
 }: Props) {
   const router = useRouter();
   const del = useDeleteItem(kind);
@@ -100,6 +103,7 @@ export function ManageListScreen({
                   title={item.name}
                   subtitle={item.subtitle}
                   trailing={item.trailing}
+                  onPress={onItemPress ? () => onItemPress(item.id) : undefined}
                 />
               </SwipeRow>
             ))}

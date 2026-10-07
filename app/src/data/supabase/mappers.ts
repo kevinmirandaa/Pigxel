@@ -56,9 +56,6 @@ export function settingsFromRow(row: SettingsRow): UserSettings {
     notifications: {
       subscriptions: row.notify_subscriptions,
       goals: row.notify_goals,
-      limit: row.notify_limit,
-      activity: row.notify_activity,
-      news: row.notify_news,
       email: row.notify_email,
     },
   };
@@ -67,9 +64,6 @@ export function settingsFromRow(row: SettingsRow): UserSettings {
 const NOTIFICATION_COLUMNS: Record<keyof NotificationPrefs, keyof TablesUpdate<'user_settings'>> = {
   subscriptions: 'notify_subscriptions',
   goals: 'notify_goals',
-  limit: 'notify_limit',
-  activity: 'notify_activity',
-  news: 'notify_news',
   email: 'notify_email',
 };
 

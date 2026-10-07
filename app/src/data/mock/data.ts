@@ -188,9 +188,6 @@ export const settings: UserSettings = {
   notifications: {
     subscriptions: true,
     goals: true,
-    limit: true,
-    activity: false,
-    news: true,
     email: true,
   },
 };

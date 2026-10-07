@@ -13,7 +13,10 @@ import {
 } from '@/core/forms';
 import { Segmented, Text } from '@/design-system';
 import {
+  FIRST_CHARGE_OPTIONS,
   PLAN_LABEL,
+  firstChargeDate,
+  type FirstChargeChoice,
   createSubscriptionSchema,
   useCreateSubscription,
   type CreateSubscriptionInput,
@@ -25,6 +28,7 @@ interface Form {
   cost: string;
   status: CreateSubscriptionInput['status'];
   plan: CreateSubscriptionInput['plan'];
+  first: FirstChargeChoice;
 }
 
 const STATUS_OPTIONS = [
@@ -42,10 +46,23 @@ export default function NewSubscriptionScreen() {
   const create = useCreateSubscription();
   const { control, handleSubmit, setFocus } = useForm<Form>({
     resolver: zodFormResolver<Form>(createSubscriptionSchema),
-    defaultValues: { icon: initialIcon, name: '', cost: '', status: 'active', plan: 'monthly' },
+    defaultValues: {
+      icon: initialIcon,
+      name: '',
+      cost: '',
+      status: 'active',
+      plan: 'monthly',
+      first: 'plan',
+    },
   });
   const submit = handleSubmit((v) =>
-    create.mutate(createSubscriptionSchema.parse(v), { onSuccess: finish }),
+    create.mutate(
+      createSubscriptionSchema.parse({
+        ...v,
+        firstChargeAt: firstChargeDate(v.first, v.plan),
+      }),
+      { onSuccess: finish },
+    ),
   );
 
   return (
@@ -99,6 +116,24 @@ export default function NewSubscriptionScreen() {
               value={field.value}
               onChange={field.onChange}
               accessibilityLabel="Plan"
+            />
+          )}
+        />
+      </View>
+      <View style={styles.group}>
+        <Text variant="label" tone="secondary">
+          Primer cobro
+        </Text>
+        <Controller
+          control={control}
+          name="first"
+          render={({ field }) => (
+            <Segmented
+              fullWidth
+              options={FIRST_CHARGE_OPTIONS}
+              value={field.value}
+              onChange={field.onChange}
+              accessibilityLabel="Primer cobro"
             />
           )}
         />

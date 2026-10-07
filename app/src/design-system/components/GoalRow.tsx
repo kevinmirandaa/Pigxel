@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Emoji } from '@/data';
 
 import { EmojiBadge } from '../primitives/EmojiBadge';
+import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
 import { colors, layout } from '../tokens';
 import { Card } from './Card';
@@ -14,14 +15,16 @@ export interface GoalRowProps {
   saved: string;
   /** Monto meta (azul `#007FFF`), ya formateado. */
   target: string;
+  /** Abrir "Abonar". */
+  onPress?: () => void;
 }
 
 /**
  * Tarjeta de objetivo (pestaña Cuentas · Objetivos): emoji, nombre y "Objetivo:" debajo; a la derecha el ahorro
  * actual en negro y la meta en azul, alineados con esas dos líneas. No es pulsable (el Figma no tiene detalle).
  */
-export function GoalRow({ name, emoji, saved, target }: GoalRowProps) {
-  return (
+export function GoalRow({ name, emoji, saved, target, onPress }: GoalRowProps) {
+  const card = (
     <Card style={styles.row}>
       <EmojiBadge emoji={emoji} size={layout.emojiSize} />
       <View style={styles.left}>
@@ -47,6 +50,15 @@ export function GoalRow({ name, emoji, saved, target }: GoalRowProps) {
         </Text>
       </View>
     </Card>
+  );
+  if (!onPress) return card;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={`Abonar a ${name}. Ahorro ${saved}, objetivo ${target}`}
+    >
+      {card}
+    </Pressable>
   );
 }
 

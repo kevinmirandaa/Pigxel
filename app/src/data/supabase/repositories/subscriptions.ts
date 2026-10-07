@@ -1,4 +1,10 @@
-import { addPlanPeriod, monthlyEquivalent, toLocalDateString } from '../../../lib/planPeriod';
+import {
+  addPlanPeriod,
+  monthlyEquivalent,
+  nextChargeAfterPayment,
+  parseLocalDate,
+  toLocalDateString,
+} from '../../../lib/planPeriod';
 import { validateEmoji } from '../../../lib/emoji';
 import type { SubscriptionPlan, SubscriptionStatus } from '../../models';
 import type { SubscriptionRepository } from '../../repositories';
@@ -30,7 +36,7 @@ export function createSubscriptionRepository(client: PigxelClient): Subscription
         );
     },
 
-    async create({ name, icon, cost, status, plan }) {
+    async create({ name, icon, cost, status, plan, firstChargeAt }) {
       const cleanName = name.trim();
       if (!cleanName) throw new FriendlyError('Ingresa un nombre');
       if (!validateEmoji(icon)) throw new FriendlyError('Elige un solo emoji');
@@ -48,9 +54,32 @@ export function createSubscriptionRepository(client: PigxelClient): Subscription
           cost,
           status,
           plan,
-          // El formulario no pide fecha: próximo cobro = hoy + 1 semana / mes / año.
-          next_charge_at: toLocalDateString(addPlanPeriod(new Date(), plan)),
+          // Sin fecha elegida: próximo cobro = hoy + 1 semana / mes / año.
+          next_charge_at: firstChargeAt ?? toLocalDateString(addPlanPeriod(new Date(), plan)),
         })
+        .select('*')
+        .single();
+      if (error) throw toFriendlyError(error);
+      return subscriptionFromRow(data);
+    },
+
+    async markPaid(id) {
+      const { data: row, error: readError } = await client
+        .from('subscriptions')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readError) throw toFriendlyError(readError);
+      if (!row) throw new FriendlyError('No encontramos esa suscripción');
+      const next = nextChargeAfterPayment(
+        parseLocalDate(row.next_charge_at),
+        row.plan as SubscriptionPlan,
+        new Date(),
+      );
+      const { data, error } = await client
+        .from('subscriptions')
+        .update({ next_charge_at: toLocalDateString(next) })
+        .eq('id', id)
         .select('*')
         .single();
       if (error) throw toFriendlyError(error);

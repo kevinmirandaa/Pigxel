@@ -97,9 +97,6 @@ export interface SpendingLimit {
 export interface NotificationPrefs {
   subscriptions: boolean;
   goals: boolean;
-  limit: boolean;
-  activity: boolean;
-  news: boolean;
   email: boolean;
 }
 

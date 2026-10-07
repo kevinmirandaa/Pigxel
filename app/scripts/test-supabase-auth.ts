@@ -73,7 +73,7 @@ async function main() {
       s0.appearance === 'system' &&
       s0.spendingLimit.enabled === false &&
       s0.spendingLimit.period === 'monthly' &&
-      s0.notifications.activity === false &&
+      s0.notifications.goals === true &&
       s0.notifications.subscriptions === true,
     JSON.stringify({ c: s0.currency, l: s0.language, a: s0.appearance, lim: s0.spendingLimit }),
   );
@@ -86,7 +86,7 @@ async function main() {
   await settings.updateSettings({
     currency: 'USD',
     spendingLimit: { enabled: true, amount: 300000, period: 'monthly' },
-    notifications: { ...s0.notifications, activity: true, news: false },
+    notifications: { ...s0.notifications, goals: false, email: false },
   });
   const s1 = await settings.getSettings();
   check(
@@ -94,8 +94,8 @@ async function main() {
     s1.currency === 'USD' &&
       s1.spendingLimit.enabled &&
       s1.spendingLimit.amount === 300000 &&
-      s1.notifications.activity === true &&
-      s1.notifications.news === false &&
+      s1.notifications.goals === false &&
+      s1.notifications.email === false &&
       s1.language === 'es',
     JSON.stringify({ c: s1.currency, lim: s1.spendingLimit }),
   );

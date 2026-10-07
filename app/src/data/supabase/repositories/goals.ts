@@ -1,4 +1,5 @@
 import { validateEmoji } from '../../../lib/emoji';
+import { applyContribution } from '../../../features/goals/contribute';
 import type { GoalRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
 import { goalFromRow } from '../mappers';
@@ -40,6 +41,29 @@ export function createGoalRepository(client: PigxelClient): GoalRepository {
           target_amount: targetAmount,
           current_amount: initialAmount,
         })
+        .select('*')
+        .single();
+      if (error) throw toFriendlyError(error);
+      return goalFromRow(data);
+    },
+
+    async contribute(id, amount) {
+      if (!Number.isInteger(amount) || amount <= 0) {
+        throw new FriendlyError('El abono debe ser un entero mayor que 0');
+      }
+      const { data: row, error: readError } = await client
+        .from('goals')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readError) throw toFriendlyError(readError);
+      if (!row) throw new FriendlyError('No encontramos ese objetivo');
+      const { data, error } = await client
+        .from('goals')
+        .update({
+          current_amount: applyContribution(row.current_amount, row.target_amount, amount),
+        })
+        .eq('id', id)
         .select('*')
         .single();
       if (error) throw toFriendlyError(error);

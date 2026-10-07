@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Emoji } from '@/data';
 
 import { EmojiBadge } from '../primitives/EmojiBadge';
+import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
 import { colors, layout } from '../tokens';
 import { Card } from './Card';
@@ -57,11 +58,13 @@ export interface GoalCardProps {
   saved: string;
   target: string;
   percent: number;
+  /** Abrir "Abonar". */
+  onPress?: () => void;
 }
 
 /** Tarjeta de objetivo (Ajustes): ahorro actual, meta en azul, barra de avance y "20% de tu meta". */
-export function GoalCard({ emoji, name, saved, target, percent }: GoalCardProps) {
-  return (
+export function GoalCard({ emoji, name, saved, target, percent, onPress }: GoalCardProps) {
+  const card = (
     <Card style={styles.goal}>
       <View style={styles.goalHead}>
         <EmojiBadge emoji={emoji} size={layout.emojiSize} />
@@ -98,6 +101,15 @@ export function GoalCard({ emoji, name, saved, target, percent }: GoalCardProps)
         {`${percent}% de tu meta`}
       </Text>
     </Card>
+  );
+  if (!onPress) return card;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={`Abonar a ${name}. Ahorro ${saved}, objetivo ${target}`}
+    >
+      {card}
+    </Pressable>
   );
 }
 

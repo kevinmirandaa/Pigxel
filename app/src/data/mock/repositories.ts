@@ -10,7 +10,14 @@ import type {
 } from '../repositories';
 import type { AuthSession, TransactionType } from '../models';
 import { env } from '@/core/config/env';
-import { monthlyEquivalent } from '@/lib/planPeriod';
+import { applyContribution } from '@/features/goals/contribute';
+import {
+  addPlanPeriod,
+  monthlyEquivalent,
+  nextChargeAfterPayment,
+  parseLocalDate,
+  toLocalDateString,
+} from '@/lib/planPeriod';
 import { percent } from '@/lib/utils';
 import * as seed from './data';
 
@@ -157,7 +164,7 @@ export function createMockRepositories(): Repositories {
 
   const subscriptionsRepo: SubscriptionRepository = {
     list: () => delay([...subscriptions]),
-    async create({ name, icon, cost, status, plan }) {
+    async create({ name, icon, cost, status, plan, firstChargeAt }) {
       const sub = {
         id: newId('sub'),
         name,
@@ -165,10 +172,20 @@ export function createMockRepositories(): Repositories {
         cost,
         status,
         plan,
-        nextChargeAt: new Date().toISOString(),
+        nextChargeAt: (firstChargeAt
+          ? parseLocalDate(firstChargeAt)
+          : addPlanPeriod(new Date(), plan)
+        ).toISOString(),
       };
       subscriptions.push(sub);
       return delay(sub);
+    },
+    async markPaid(id) {
+      const sub = subscriptions.find((s) => s.id === id);
+      if (!sub) throw new Error('No encontramos esa suscripción');
+      const current = parseLocalDate(toLocalDateString(new Date(sub.nextChargeAt)));
+      sub.nextChargeAt = nextChargeAfterPayment(current, sub.plan, new Date()).toISOString();
+      return delay({ ...sub });
     },
     async delete(id) {
       const i = subscriptions.findIndex((s) => s.id === id);
@@ -197,6 +214,13 @@ export function createMockRepositories(): Repositories {
       };
       goals.push(goal);
       return delay(goal);
+    },
+    async contribute(id, amount) {
+      const goal = goals.find((g) => g.id === id);
+      if (!goal) throw new Error('No encontramos ese objetivo');
+      goal.currentAmount = applyContribution(goal.currentAmount, goal.targetAmount, amount);
+      goal.progressPercent = percent(goal.currentAmount, goal.targetAmount);
+      return delay({ ...goal });
     },
     async delete(id) {
       const i = goals.findIndex((g) => g.id === id);

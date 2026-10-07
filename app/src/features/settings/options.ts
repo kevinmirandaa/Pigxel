@@ -9,23 +9,15 @@ export interface NotificationItem {
   icon: string;
 }
 
-/** Las cinco filas de Ajustes › Notificaciones (el correo vive en Ajustes › Correo electrónico). */
+/** Las dos filas de Ajustes › Notificaciones (el correo vive en Ajustes › Correo electrónico). */
 export const NOTIFICATION_ITEMS: readonly NotificationItem[] = [
   {
     key: 'subscriptions',
     title: 'Suscripciones',
-    subtitle: 'Recordatorios de próximas fechas',
+    subtitle: 'Aviso el día de cobro',
     icon: 'credit-card',
   },
-  { key: 'goals', title: 'Objetivos', subtitle: 'Progreso de tus metas de ahorro', icon: 'target' },
-  { key: 'limit', title: 'Límite', subtitle: 'Alertas de tu límite en Consulta', icon: 'gauge' },
-  {
-    key: 'activity',
-    title: 'Actividad',
-    subtitle: 'Avisos sobre tus movimientos',
-    icon: 'chart-no-axes-column',
-  },
-  { key: 'news', title: 'Novedades', subtitle: 'Actualizaciones de Pigxel', icon: 'sparkles' },
+  { key: 'goals', title: 'Objetivos', subtitle: 'Al llegar a 50, 75, 90 y 100 %', icon: 'target' },
 ];
 
 /** Devuelve las preferencias con una sola clave cambiada (no muta el original). */

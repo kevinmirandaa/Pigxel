@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { NotificationSync } from '@/features/notifications';
 import { CurrencySync } from '@/features/settings';
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <CurrencySync />
+          <NotificationSync />
           {children}
         </QueryClientProvider>
       </SafeAreaProvider>

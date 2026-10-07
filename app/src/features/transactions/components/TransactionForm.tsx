@@ -22,6 +22,8 @@ import {
 } from '@/design-system';
 import { useAccounts } from '@/features/accounts';
 import { useCategories } from '@/features/categories';
+import { useMarkSubscriptionPaid } from '@/features/subscriptions/hooks';
+import { validateEmoji } from '@/lib/emoji';
 import { formatCurrency } from '@/lib/formatCurrency';
 
 import { NO_CATEGORY_VALUE, categoryIdFromChoice, resolveAccountId } from '../form';
@@ -41,15 +43,27 @@ interface Form {
 export function TransactionForm({
   type,
   initialAmount,
+  initialTitle,
+  initialIcon: presetIcon,
+  subscriptionId,
 }: {
   type: 'income' | 'expense';
   /** Monto precargado (viene de Consultar). */
   initialAmount?: string;
+  /** Descripción precargada (nombre de la suscripción que se paga). */
+  initialTitle?: string;
+  /** Emoji precargado (el de la suscripción); sin él se sortea uno. */
+  initialIcon?: string;
+  /** Suscripción que se está pagando: obliga a elegir cuenta y, al guardar, avanza su próxima fecha de cobro. */
+  subscriptionId?: string;
 }) {
   useCurrency();
   const router = useRouter();
   const finish = useFinishForm();
-  const initialIcon = useInitialEmoji(type);
+  const randomIcon = useInitialEmoji(type);
+  const initialIcon = presetIcon && validateEmoji(presetIcon) ? presetIcon : randomIcon;
+  const markPaid = useMarkSubscriptionPaid();
+  const [payError, setPayError] = useState<string | null>(null);
   const create = useCreateTransaction();
   const accounts = useAccounts();
   const categories = useCategories();
@@ -60,7 +74,12 @@ export function TransactionForm({
 
   const isExpense = type === 'expense';
   const accountList = useMemo(() => accounts.data ?? [], [accounts.data]);
-  const accountId = resolveAccountId(accountList, accountChoice);
+  // Pagar una suscripción obliga a elegir la cuenta (no se asume la primera).
+  const accountId = subscriptionId
+    ? accountList.some((a) => a.id === accountChoice)
+      ? accountChoice
+      : null
+    : resolveAccountId(accountList, accountChoice);
   const account = accountList.find((a) => a.id === accountId);
   const category = (categories.data ?? []).find((c) => c.id === categoryChoice);
   const noAccounts = accounts.isSuccess && accountList.length === 0;
@@ -69,7 +88,7 @@ export function TransactionForm({
     resolver: zodFormResolver<Form>(
       createTransactionSchema.pick({ icon: true, amount: true, title: true }),
     ),
-    defaultValues: { icon: initialIcon, amount: initialAmount ?? '', title: '' },
+    defaultValues: { icon: initialIcon, amount: initialAmount ?? '', title: initialTitle ?? '' },
   });
 
   const submit = handleSubmit((v) => {
@@ -85,7 +104,22 @@ export function TransactionForm({
       accountId,
       categoryId: isExpense ? categoryIdFromChoice(categoryChoice) : null,
     });
-    create.mutate(input, { onSuccess: finish });
+    setPayError(null);
+    create.mutate(input, {
+      onSuccess: async () => {
+        if (subscriptionId) {
+          try {
+            await markPaid.mutateAsync(subscriptionId);
+          } catch {
+            setPayError(
+              'El gasto se registró, pero no pudimos actualizar la próxima fecha de cobro de la suscripción.',
+            );
+            return;
+          }
+        }
+        finish();
+      },
+    });
   });
 
   const accountOptions: SelectionOption<string>[] = accountList.map((a) => ({
@@ -102,12 +136,14 @@ export function TransactionForm({
   return (
     <>
       <FormScreen
-        title={isExpense ? 'Agregar gasto' : 'Agregar ingreso'}
-        submitLabel="Agregar"
+        title={
+          subscriptionId ? 'Pagar suscripción' : isExpense ? 'Agregar gasto' : 'Agregar ingreso'
+        }
+        submitLabel={subscriptionId ? 'Pagar' : 'Agregar'}
         onSubmit={submit}
         loading={create.isPending}
         disabled={noAccounts}
-        error={create.error?.message}
+        error={create.error?.message ?? payError ?? undefined}
       >
         <EmojiField control={control} name="icon" />
         <MoneyField

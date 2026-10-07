@@ -187,3 +187,9 @@ Reanimated 4 + Gesture Handler, sin dependencias nuevas; con "reducir movimiento
 - Monedas: solo CRC y USD (símbolo; sin conversión). Un valor guardado desconocido se lee como CRC.
 - El límite es un **tope por compra** (`features/consult/calc.ts › limitStatus`): Consultar avisa si el monto lo supera; nunca bloquea. `limit_period` queda en la base de datos sin uso en la UI y `getSpentInPeriod` se eliminó.
 - Emoji propio por movimiento: columna opcional `transactions.icon` (migración `20261007000001_transaction_icon.sql`, pendiente de aprobar). Lectura: propio → categoría → 💰/💸. El insert tolera que la columna aún no exista. Detalle en `docs/cambios-v1.2.0.md`.
+
+## v1.3.0 · avisos reales y abonos
+
+- Avisos locales con `expo-notifications` (sin push remoto): suscripciones a las 9:00 del día de cobro y umbrales de objetivos (50/75/90/100 %, una sola vez por umbral). Solo existen las preferencias Suscripciones, Objetivos y Correo.
+- Bandeja derivada de los datos (`features/notifications/inbox.ts`); registro local por usuario de umbrales avisados/vistos en AsyncStorage.
+- `subscriptions.markPaid` (avanza la próxima fecha según el plan) y `goals.contribute` (abono manual con tope en la meta) en la interfaz de repositorios, mock y Supabase. Detalle en `docs/cambios-v1.3.0.md`.

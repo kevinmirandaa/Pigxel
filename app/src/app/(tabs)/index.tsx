@@ -22,6 +22,9 @@ import {
 } from '@/design-system';
 import { useDeleteItem } from '@/features/deletion';
 import { useHomeSummary } from '@/features/accounts';
+import type { Goal } from '@/data';
+import { ContributeSheet } from '@/features/goals';
+import { useInbox } from '@/features/notifications';
 import { PLAN_LABEL } from '@/features/subscriptions';
 import { signedAmount, transactionSubtitle } from '@/features/transactions';
 import { formatCurrency } from '@/lib/formatCurrency';
@@ -41,7 +44,9 @@ export default function AccountsScreen() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('accounts');
   const [refreshing, setRefreshing] = useState(false);
+  const [contributing, setContributing] = useState<Goal | null>(null);
   const summary = useHomeSummary();
+  const pending = useInbox().items.length;
   const delAccount = useDeleteItem('account');
   const delTransaction = useDeleteItem('transaction');
   const delSubscription = useDeleteItem('subscription');
@@ -73,7 +78,8 @@ export default function AccountsScreen() {
         right={
           <HeaderActions>
             <GlassButton
-              icon="bell-dot"
+              icon={pending > 0 ? 'bell-dot' : 'bell'}
+              badge={pending > 0}
               accessibilityLabel="Notificaciones"
               onPress={() => router.push('/notifications')}
             />
@@ -229,6 +235,7 @@ export default function AccountsScreen() {
                   name={g.name}
                   saved={formatCurrency(g.currentAmount)}
                   target={formatCurrency(g.targetAmount)}
+                  onPress={() => setContributing(g)}
                 />
               </SwipeRow>
             ))}
@@ -242,6 +249,7 @@ export default function AccountsScreen() {
           />
         )}
       </Content>
+      <ContributeSheet goal={contributing} onClose={() => setContributing(null)} />
     </Screen>
   );
 }
