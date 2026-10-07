@@ -323,7 +323,7 @@ function GalleryContent() {
 
           <Section
             title="3 · Botones de vidrio"
-            note="Símbolo 50×50 y píldoras de alto 50. Sobre #F4F4F4 y sobre blanco (auth)."
+            note="Símbolo 50×50 y píldoras de alto 50. Sobre el fondo de página y sobre el fondo de auth."
           >
             <Content style={styles.gap}>
               <View style={styles.row}>

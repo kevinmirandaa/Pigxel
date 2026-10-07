@@ -198,3 +198,8 @@ Reanimated 4 + Gesture Handler, sin dependencias nuevas; con "reducir movimiento
 
 - Política de privacidad y Términos de uso: pantallas de solo lectura alimentadas por `features/settings/legalContent.ts` (borradores; ver `docs/legal-pendiente.md`).
 - "Descargar movimientos": `features/export/` (periodos, filas, resumen, escritor xlsx con `fflate`, guardado con `expo-file-system` y `expo-sharing`). `transactions.list()` pagina para no truncar. Detalle en `docs/cambios-v1.4.0.md`.
+
+## v1.5.0 · tema oscuro
+
+- Colores por tema: `lightColors` (valores de siempre) y `darkColors` en `tokens/colors.ts`; los componentes leen `useColors()` (`theme/ThemeProvider`) y los estilos con color son `makeStyles(colors)` + `useStyles()`. Una prueba impide colores literales fuera de los tokens.
+- La preferencia (Claro / Oscuro / Sistema) vive en `usePreferencesStore` (AsyncStorage, se espera a que cargue antes de mostrar pantallas) y se sincroniza con `user_settings.appearance`. `Appearance.setColorScheme` hace que los componentes nativos sigan a la app. Detalle en `docs/tema-oscuro.md` y `docs/cambios-v1.5.0.md`.

@@ -1,0 +1,15 @@
+# Cambios v1.5.0 · tema oscuro
+
+Sin cambios de esquema. Detalle de paleta, mecanismo y excepciones en `docs/tema-oscuro.md`.
+
+## Etapas (un commit por etapa)
+
+1. **Tokens por tema:** `lightColors` (= v1.4.0, congelado en una instantánea) y `darkColors`; `ThemeProvider` + `useColors()`.
+2. **Barrido de colores fijos:** el `colors` estático desaparece; 45 archivos pasan a `useColors()` y los `StyleSheet.create` globales con colores son `makeStyles(colors)` + `useStyles()` (transformación automática con la API de TypeScript y revisión manual de los casos especiales: `Text`, `Icon`, `Card`, `IconCircle`, `add/index`). Colores literales sueltos → tokens (`backdrop`, `grabber`, `searchIcon`, gráfica, insignia, etc.).
+3. **Vidrio:** `glassDark` y `GlassSurface` según el tema; `colorScheme` del vidrio nativo.
+4. **Sistema:** `StatusBar`, fondo de navegación, `keyboardAppearance`, `userInterfaceStyle: automatic`, capa sobre la imagen de bienvenida, tinte del logo del splash, `Appearance.setColorScheme` para componentes nativos.
+5. **Apariencia:** Claro / Oscuro / Sistema cambian la app al instante; respaldo local para el primer fotograma.
+
+## Pruebas
+
+Mismas claves en ambos esquemas; valores claros idénticos a v1.4.0; contraste WCAG ≥ 4,5:1 en 13 pares del oscuro; resolución de "Sistema"; ningún color literal fuera de los tokens (con excepciones documentadas); ningún import del antiguo `colors`.

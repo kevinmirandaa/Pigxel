@@ -49,7 +49,7 @@ const makeStyles = (colors: Colors) =>
     fill: { flex: 1 },
     backdrop: { flex: 1, backgroundColor: colors.backdrop },
     sheet: {
-      backgroundColor: colors.bg,
+      backgroundColor: colors.sheet,
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
       paddingHorizontal: 24,

@@ -1,5 +1,5 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 
 import { colorSchemes, type ColorScheme, type Colors } from '../tokens/colors';
 import { resolveScheme, type ThemePreference } from './scheme';
@@ -24,6 +24,11 @@ export function ThemeProvider({
 }) {
   const system = useColorScheme();
   const scheme = resolveScheme(preference, system);
+  // Que los componentes NATIVOS (alertas, hoja de compartir, teclado) sigan la preferencia de la app y no solo el sistema.
+  useEffect(() => {
+    // En RN, `null`/`unspecified` devuelve el control al sistema.
+    Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
+  }, [preference]);
   const value = useMemo<Theme>(() => ({ scheme, colors: colorSchemes[scheme] }), [scheme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

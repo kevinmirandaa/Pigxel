@@ -2029,3 +2029,126 @@ describe('v1.4.0 · textos legales', () => {
     assert.match(privacy, /Descargar movimientos/);
   });
 });
+
+// ───────── v1.5.0 · tema oscuro ─────────
+import { readdirSync as readDir, statSync as statOf } from 'node:fs';
+import { contrastRatio } from '../src/design-system/theme/contrast';
+import { normalizePreference, resolveScheme } from '../src/design-system/theme/scheme';
+import { colorSchemes, darkColors, lightColors } from '../src/design-system/tokens/colors';
+
+describe('v1.5.0 · esquemas de color', () => {
+  it('claro y oscuro tienen exactamente las mismas claves', () => {
+    assert.deepEqual(Object.keys(darkColors).sort(), Object.keys(lightColors).sort());
+    assert.deepEqual(Object.keys(darkColors.brand).sort(), Object.keys(lightColors.brand).sort());
+    assert.deepEqual(Object.keys(colorSchemes).sort(), ['dark', 'light']);
+  });
+  it('el esquema CLARO conserva exactamente los valores de v1.4.0 (instantánea congelada)', () => {
+    const frozen = JSON.parse(
+      readFileSync(join(__dirname, 'fixtures/colors-v1.4.0.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(frozen)) {
+      assert.deepEqual(
+        (lightColors as Record<string, unknown>)[key],
+        value,
+        `token claro "${key}"`,
+      );
+    }
+  });
+  it('los tokens nuevos valen en claro lo que antes estaba escrito a mano', () => {
+    const l = lightColors;
+    assert.equal(l.ink, '#000000');
+    assert.equal(l.field, '#FFFFFF');
+    assert.equal(l.sheet, '#F4F4F4');
+    assert.equal(l.grabber, '#D9D9D9');
+    assert.equal(l.tooltipText, '#FFFFFF');
+    assert.equal(l.backdrop, 'rgba(0,0,0,0.3)');
+    assert.equal(l.otpError, '#FFE3E3');
+    assert.equal(l.searchIcon, '#5E5E5F');
+    assert.equal(l.chartGrid, '#E4E4E4');
+    assert.equal(l.chartAxis, '#D9D9D9');
+    assert.equal(l.welcomeScrim, 'rgba(0,0,0,0)');
+  });
+  it('contraste mínimo 4,5:1 en los pares texto/fondo clave del oscuro', () => {
+    const d = darkColors;
+    const pairs: [string, string, string][] = [
+      ['texto principal sobre fondo', d.textPrimary, d.bg],
+      ['texto principal sobre tarjeta', d.textPrimary, d.card],
+      ['texto secundario sobre fondo', d.textSecondary, d.bg],
+      ['texto secundario sobre tarjeta', d.textSecondary, d.card],
+      ['texto del botón primario', d.buttonPrimaryText, d.buttonPrimary],
+      ['gasto (rojo) sobre tarjeta', d.expense, d.card],
+      ['ingreso (verde) sobre tarjeta', d.income, d.card],
+      ['azul (meta) sobre tarjeta', d.blue, d.card],
+      ['nota informativa', d.infoNoteText, d.infoNoteBg],
+      ['tooltip', d.tooltipText, d.tooltipBg],
+      ['texto sobre campo', d.textPrimary, d.field],
+      ['texto sobre hoja', d.textPrimary, d.sheet],
+      ['activo del segmentado', d.textPrimary, d.segmentActive],
+    ];
+    for (const [label, fg, bg] of pairs)
+      assert.ok(contrastRatio(fg, bg) >= 4.5, `${label}: ${contrastRatio(fg, bg).toFixed(2)}:1`);
+  });
+  it('contraste WCAG conocido (negro/blanco = 21)', () => {
+    assert.ok(Math.abs(contrastRatio('#000000', '#FFFFFF') - 21) < 1e-9);
+    assert.ok(Math.abs(contrastRatio('#777777', '#FFFFFF') - 4.48) < 0.01);
+  });
+  it('"Sistema" sigue al sistema; Claro/Oscuro lo ignoran; valores raros = sistema', () => {
+    assert.equal(resolveScheme('system', 'dark'), 'dark');
+    assert.equal(resolveScheme('system', 'light'), 'light');
+    assert.equal(resolveScheme('system', null), 'light');
+    assert.equal(resolveScheme('system', 'unspecified'), 'light');
+    assert.equal(resolveScheme('light', 'dark'), 'light');
+    assert.equal(resolveScheme('dark', 'light'), 'dark');
+    assert.equal(normalizePreference('dark'), 'dark');
+    assert.equal(normalizePreference('light'), 'light');
+    assert.equal(normalizePreference('x'), 'system');
+    assert.equal(normalizePreference(undefined), 'system');
+  });
+});
+
+describe('v1.5.0 · sin colores literales fuera de los tokens', () => {
+  /** Excepciones documentadas (docs/tema-oscuro.md): ver motivos allí. */
+  const ALLOWED = new Set([
+    'src/design-system/tokens/colors.ts', // la única fuente de colores
+    'src/design-system/tokens/shadows.ts', // vidrio claro y oscuro (degradados medidos)
+    'src/design-system/icons/generated.tsx', // OBSOLETO, ya no se importa
+    'src/design-system/icons/iconTokens.ts', // tonos obsoletos del menú Agregar (ya no se importan)
+    'src/design-system/emoji/emoji-data.json',
+    'src/features/auth/components/SplashLogo.tsx', // tinte blanco del logo monocromo en oscuro
+  ]);
+  const LITERAL = /#[0-9a-fA-F]{3,8}\b|rgba?\(|['"](white|black)['"]/;
+  const walkDir = (dir: string, out: string[] = []): string[] => {
+    for (const f of readDir(dir)) {
+      const p = join(dir, f);
+      if (statOf(p).isDirectory()) walkDir(p, out);
+      else if (/\.(ts|tsx)$/.test(f)) out.push(p);
+    }
+    return out;
+  };
+  it('ningún archivo de src (salvo excepciones) tiene un color literal en código', () => {
+    const root = join(__dirname, '..');
+    const offenders: string[] = [];
+    for (const file of walkDir(join(root, 'src'))) {
+      const rel = file.slice(root.length + 1);
+      if (ALLOWED.has(rel)) continue;
+      const code = readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '') // comentarios de bloque
+        .split('\n')
+        .map((l) => l.replace(/(^|\s)\/\/.*$/, '')) // comentarios de línea
+        .join('\n');
+      if (LITERAL.test(code)) offenders.push(rel);
+    }
+    assert.deepEqual(offenders, []);
+  });
+  it('ningún componente importa el antiguo `colors` estático', () => {
+    const root = join(__dirname, '..');
+    for (const file of walkDir(join(root, 'src'))) {
+      const text = readFileSync(file, 'utf8');
+      assert.doesNotMatch(
+        text,
+        /import\s*\{[^}]*\bcolors\b[^}]*\}\s*from/,
+        file.slice(root.length + 1),
+      );
+    }
+  });
+});
