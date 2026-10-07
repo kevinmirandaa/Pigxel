@@ -1,10 +1,19 @@
 import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Content, PrimaryButton, Text, WELCOME_MARGIN, colors } from '@/design-system';
+import {
+  Content,
+  PrimaryButton,
+  Text,
+  WELCOME_MARGIN,
+  useColors,
+  type Colors,
+} from '@/design-system';
+import { useMemo } from 'react';
 
 /** Lanzador de desarrollo (solo `__DEV__`): continuar a la app, galería de componentes o índice de pantallas. */
 export function DevLauncher({ onContinue }: { onContinue: () => void }) {
+  const styles = useStyles();
   const router = useRouter();
   return (
     <View style={styles.root}>
@@ -32,14 +41,20 @@ export function DevLauncher({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.authBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  buttons: { gap: 12, marginTop: 28 },
-  hint: { marginTop: 24, textAlign: 'center' },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: colors.authBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    buttons: { gap: 12, marginTop: 28 },
+    hint: { marginTop: 24, textAlign: 'center' },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

@@ -12,7 +12,10 @@ import { iconStroke } from '../icons';
 import { EmojiBadge } from '../primitives/EmojiBadge';
 import { Icon } from '../primitives/Icon';
 import { Text } from '../primitives/Text';
-import { MAX_SCREEN_WIDTH, colors } from '../tokens';
+import { MAX_SCREEN_WIDTH } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
+import { useMemo } from 'react';
 
 export interface SelectionOption<T extends string> {
   value: T;
@@ -41,6 +44,8 @@ export function SelectionSheet<T extends string>({
   onSelect,
   onClose,
 }: SelectionSheetProps<T>) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   return (
@@ -86,7 +91,7 @@ export function SelectionSheet<T extends string>({
                   </Text>
                 ) : null}
                 {active ? (
-                  <Icon name="check" size={20} color={colors.black} strokeWidth={iconStroke.firm} />
+                  <Icon name="check" size={20} color={colors.ink} strokeWidth={iconStroke.firm} />
                 ) : null}
               </RNPressable>
             );
@@ -97,28 +102,34 @@ export function SelectionSheet<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
-  sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    width: '100%',
-    maxWidth: MAX_SCREEN_WIDTH,
-    alignSelf: 'center',
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.brand.life,
-    marginBottom: 12,
-  },
-  title: { marginBottom: 8 },
-  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  noEmoji: { width: 28, height: 28 },
-  label: { flex: 1, fontSize: 17 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    backdrop: { flex: 1, backgroundColor: colors.backdrop },
+    sheet: {
+      backgroundColor: colors.bg,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingHorizontal: 24,
+      paddingTop: 8,
+      width: '100%',
+      maxWidth: MAX_SCREEN_WIDTH,
+      alignSelf: 'center',
+    },
+    grabber: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: colors.grabber,
+      marginBottom: 12,
+    },
+    title: { marginBottom: 8 },
+    row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    noEmoji: { width: 28, height: 28 },
+    label: { flex: 1, fontSize: 17 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

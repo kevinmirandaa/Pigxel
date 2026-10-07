@@ -16,10 +16,12 @@ import type { Emoji } from '@/data';
 import { useRecentEmojisStore } from '@/stores/recentEmojis';
 
 import { Text } from '../primitives/Text';
-import { MAX_SCREEN_WIDTH, colors, columnWidth, font, radii } from '../tokens';
+import { MAX_SCREEN_WIDTH, columnWidth, font, radii } from '../tokens';
 import { GROUP_ICONS, emojiCatalog, emojiGroups } from './data';
 import { buildIndex, searchEmojis, supportedOnly } from './search';
 import { maxEmojiVersion } from './support';
+import { useColorSchemeName, useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 const COLUMNS = 8;
 const SIDE_PADDING = 16;
@@ -53,6 +55,9 @@ export interface EmojiPickerProps {
  * Se reutiliza arriba de Nueva cuenta, Nueva categoría, Nuevo objetivo y Nueva suscripción.
  */
 export function EmojiPicker({ visible, onClose, onSelect, selected }: EmojiPickerProps) {
+  const colors = useColors();
+  const scheme = useColorSchemeName();
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const recents = useRecentEmojisStore((s) => s.recents);
@@ -129,6 +134,7 @@ export function EmojiPicker({ visible, onClose, onSelect, selected }: EmojiPicke
         <View style={styles.grabber} />
         <View style={styles.searchBox}>
           <TextInput
+            keyboardAppearance={scheme}
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar emoji"
@@ -232,44 +238,50 @@ export function EmojiPicker({ visible, onClose, onSelect, selected }: EmojiPicke
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
-  sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: SIDE_PADDING,
-    paddingTop: 8,
-    // iPad: la hoja es una columna centrada de 440 pt como máximo.
-    width: '100%',
-    maxWidth: MAX_SCREEN_WIDTH,
-    alignSelf: 'center',
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.brand.life,
-    marginBottom: 12,
-  },
-  searchBox: {
-    height: 44,
-    borderRadius: radii.pill,
-    backgroundColor: colors.search,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  searchInput: { ...font('regular'), fontSize: 16, color: colors.textPrimary, padding: 0 },
-  groupBar: { flexGrow: 0, marginTop: 8 },
-  groupBarContent: { gap: 4, paddingVertical: 4 },
-  groupButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  groupIcon: { fontSize: 22, lineHeight: 28 },
-  header: { height: HEADER_HEIGHT, justifyContent: 'flex-end', paddingBottom: 6, paddingLeft: 4 },
-  row: { flexDirection: 'row' },
-  cell: { alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  cellSelected: { backgroundColor: colors.segment },
-  empty: { textAlign: 'center', marginTop: 32 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    backdrop: { flex: 1, backgroundColor: colors.backdrop },
+    sheet: {
+      backgroundColor: colors.bg,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingHorizontal: SIDE_PADDING,
+      paddingTop: 8,
+      // iPad: la hoja es una columna centrada de 440 pt como máximo.
+      width: '100%',
+      maxWidth: MAX_SCREEN_WIDTH,
+      alignSelf: 'center',
+    },
+    grabber: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: colors.grabber,
+      marginBottom: 12,
+    },
+    searchBox: {
+      height: 44,
+      borderRadius: radii.pill,
+      backgroundColor: colors.search,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+    },
+    searchInput: { ...font('regular'), fontSize: 16, color: colors.textPrimary, padding: 0 },
+    groupBar: { flexGrow: 0, marginTop: 8 },
+    groupBarContent: { gap: 4, paddingVertical: 4 },
+    groupButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+    groupIcon: { fontSize: 22, lineHeight: 28 },
+    header: { height: HEADER_HEIGHT, justifyContent: 'flex-end', paddingBottom: 6, paddingLeft: 4 },
+    row: { flexDirection: 'row' },
+    cell: { alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+    cellSelected: { backgroundColor: colors.segment },
+    empty: { textAlign: 'center', marginTop: 32 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

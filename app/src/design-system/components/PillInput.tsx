@@ -1,11 +1,13 @@
-import { useState, type Ref } from 'react';
+import { useState, type Ref, useMemo } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { iconSize, iconStroke, type LucideName } from '../icons';
 import { Icon } from '../primitives/Icon';
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, font, layout, radii } from '../tokens';
+import { font, layout, radii } from '../tokens';
+import { useColorSchemeName, useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface PillInputProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
   /** Ícono a la izquierda (mail, lock, user): 20 pt `#C1C1C1` en x=24. */
@@ -36,6 +38,9 @@ export function PillInput({
   ref,
   ...rest
 }: PillInputProps) {
+  const colors = useColors();
+  const scheme = useColorSchemeName();
+  const styles = useStyles();
   const [hidden, setHidden] = useState(true);
   const isSecret = Boolean(secureTextEntry);
 
@@ -44,7 +49,7 @@ export function PillInput({
       <View
         style={[
           styles.field,
-          { backgroundColor: variant === 'auth' ? colors.fieldAuth : colors.white },
+          { backgroundColor: variant === 'auth' ? colors.fieldAuth : colors.field },
         ]}
       >
         <View
@@ -62,6 +67,7 @@ export function PillInput({
           </View>
         ) : null}
         <TextInput
+          keyboardAppearance={scheme}
           ref={ref}
           {...rest}
           placeholder={placeholder}
@@ -75,7 +81,7 @@ export function PillInput({
               paddingRight: isSecret ? 56 : 20,
             },
           ]}
-          selectionColor={colors.black}
+          selectionColor={colors.ink}
           allowFontScaling={false}
         />
         {isSecret ? (
@@ -105,29 +111,35 @@ export function PillInput({
   );
 }
 
-const styles = StyleSheet.create({
-  stretch: { alignSelf: 'stretch' },
-  field: { height: H, borderRadius: H / 2, justifyContent: 'center' },
-  border: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    bottom: -1,
-    borderRadius: H / 2 + 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  input: {
-    ...font('regular'),
-    fontSize: 16,
-    color: colors.textPrimary,
-    height: H,
-    paddingVertical: 0,
-    borderRadius: radii.pill,
-  },
-  leftIcon: { position: 'absolute', left: iconLeft, top: (H - iconSize.field) / 2 },
-  // El ojo del Figma está a x=284 de 330 (26 pt del borde derecho): anclado a la derecha, no a una x fija.
-  eye: { position: 'absolute', right: 26, top: (H - iconSize.field) / 2 },
-  error: { color: colors.expense, marginTop: 6, marginLeft: 20 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    stretch: { alignSelf: 'stretch' },
+    field: { height: H, borderRadius: H / 2, justifyContent: 'center' },
+    border: {
+      position: 'absolute',
+      top: -1,
+      left: -1,
+      right: -1,
+      bottom: -1,
+      borderRadius: H / 2 + 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    input: {
+      ...font('regular'),
+      fontSize: 16,
+      color: colors.textPrimary,
+      height: H,
+      paddingVertical: 0,
+      borderRadius: radii.pill,
+    },
+    leftIcon: { position: 'absolute', left: iconLeft, top: (H - iconSize.field) / 2 },
+    // El ojo del Figma está a x=284 de 330 (26 pt del borde derecho): anclado a la derecha, no a una x fija.
+    eye: { position: 'absolute', right: 26, top: (H - iconSize.field) / 2 },
+    error: { color: colors.expense, marginTop: 6, marginLeft: 20 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

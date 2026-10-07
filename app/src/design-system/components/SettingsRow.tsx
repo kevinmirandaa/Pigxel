@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { iconSize, iconStroke, type LucideName } from '../icons';
@@ -6,9 +6,11 @@ import { EmojiBadge } from '../primitives/EmojiBadge';
 import { Icon } from '../primitives/Icon';
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout, radii } from '../tokens';
+import { layout, radii } from '../tokens';
 import { Card } from './Card';
 import { Toggle } from './Toggle';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export type SettingsTrailing = 'chevron' | 'check' | 'none';
 
@@ -50,6 +52,8 @@ export function SettingsRow({
   right,
   onPress,
 }: SettingsRowProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const isMenu = Boolean(menuIcon);
   const box = isMenu ? layout.menuIconBox : layout.rowIconBox;
   const glyph = icon ?? menuIcon ?? emoji;
@@ -76,7 +80,7 @@ export function SettingsRow({
             <Icon
               name={glyph as LucideName}
               size={iconSize.settingsRow}
-              color={destructive ? colors.expense : colors.black}
+              color={destructive ? colors.expense : colors.ink}
             />
           )}
         </View>
@@ -102,7 +106,7 @@ export function SettingsRow({
           strokeWidth={iconStroke.default}
         />
       ) : trailing === 'check' ? (
-        <Icon name="check" size={20} color={colors.black} />
+        <Icon name="check" size={20} color={colors.ink} />
       ) : null}
     </View>
   );
@@ -128,6 +132,7 @@ export interface SettingsGroupProps {
 
 /** Tarjeta blanca (ancho flexible) con filas separadas por divisores de 1 pt `#EAEAEA` (el último no lleva). */
 export function SettingsGroup({ children, dividerInset = 'icon' }: SettingsGroupProps) {
+  const styles = useStyles();
   const rows = Children.toArray(children).filter(isValidElement);
   const inset =
     typeof dividerInset === 'number'
@@ -147,15 +152,21 @@ export function SettingsGroup({ children, dividerInset = 'icon' }: SettingsGroup
   );
 }
 
-const styles = StyleSheet.create({
-  group: { alignSelf: 'stretch' },
-  row: {
-    minHeight: layout.settingsRow.height,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: layout.settingsRow.chevronRight,
-  },
-  iconBox: { borderRadius: radii.rowIcon, alignItems: 'center', justifyContent: 'center' },
-  texts: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: 14 },
-  divider: { height: 1, backgroundColor: colors.divider },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    group: { alignSelf: 'stretch' },
+    row: {
+      minHeight: layout.settingsRow.height,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingRight: layout.settingsRow.chevronRight,
+    },
+    iconBox: { borderRadius: radii.rowIcon, alignItems: 'center', justifyContent: 'center' },
+    texts: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: 14 },
+    divider: { height: 1, backgroundColor: colors.divider },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

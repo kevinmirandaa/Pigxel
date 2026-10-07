@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 
 import { Pressable } from '../primitives/Pressable';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface ToggleProps {
   value: boolean;
@@ -23,6 +25,8 @@ export function Toggle({
   disabled = false,
   accessibilityLabel,
 }: ToggleProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
 
   useEffect(() => {
@@ -58,13 +62,19 @@ export function Toggle({
   );
 }
 
-const styles = StyleSheet.create({
-  track: { width: W, height: H, borderRadius: H / 2, justifyContent: 'center' },
-  knob: {
-    width: K,
-    height: K,
-    borderRadius: K / 2,
-    backgroundColor: colors.toggleKnob,
-    boxShadow: '0 2 3 rgba(0,0,0,0.15)',
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    track: { width: W, height: H, borderRadius: H / 2, justifyContent: 'center' },
+    knob: {
+      width: K,
+      height: K,
+      borderRadius: K / 2,
+      backgroundColor: colors.toggleKnob,
+      boxShadow: `0 2 3 ${colors.knobShadow}`,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

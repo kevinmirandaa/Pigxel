@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -34,6 +36,7 @@ export function Segmented<T extends string>({
   fullWidth = false,
   accessibilityLabel,
 }: SegmentedProps<T>) {
+  const styles = useStyles();
   const n = options.length;
   const [width, setWidth] = useState<number>(MAX);
   const optionW = (width - P * 2) / n;
@@ -85,34 +88,40 @@ export function Segmented<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { alignSelf: 'stretch' },
-  container: { height: H, borderRadius: H / 2, backgroundColor: colors.segment },
-  border: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    bottom: -1,
-    borderRadius: H / 2 + 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  active: {
-    position: 'absolute',
-    top: (H - AH) / 2,
-    height: AH,
-    borderRadius: AH / 2,
-    backgroundColor: colors.segmentActive,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  option: {
-    position: 'absolute',
-    top: 0,
-    height: H,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    wrap: { alignSelf: 'stretch' },
+    container: { height: H, borderRadius: H / 2, backgroundColor: colors.segment },
+    border: {
+      position: 'absolute',
+      top: -1,
+      left: -1,
+      right: -1,
+      bottom: -1,
+      borderRadius: H / 2 + 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    active: {
+      position: 'absolute',
+      top: (H - AH) / 2,
+      height: AH,
+      borderRadius: AH / 2,
+      backgroundColor: colors.segmentActive,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    option: {
+      position: 'absolute',
+      top: 0,
+      height: H,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 44,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

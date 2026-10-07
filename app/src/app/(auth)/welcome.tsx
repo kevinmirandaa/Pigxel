@@ -11,11 +11,15 @@ import {
   PrimaryButton,
   Text,
   WELCOME_MARGIN,
-  colors,
+  useColors,
+  type Colors,
 } from '@/design-system';
+import { useMemo } from 'react';
 
 /** Bienvenida: fondo a pantalla completa, título en tres tonos y dos botones (margen 51). */
 export default function WelcomeScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -26,6 +30,10 @@ export default function WelcomeScreen() {
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         accessibilityIgnoresInvertColors
+      />
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.welcomeScrim }]}
       />
       <View
         style={[
@@ -62,15 +70,21 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.authBg },
-  // Columna centrada de 440 máx. (iPad); el contenido se ancla abajo, sobre el área segura.
-  column: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MAX_SCREEN_WIDTH,
-    alignSelf: 'center',
-    justifyContent: 'flex-end',
-  },
-  buttons: { marginTop: 120, gap: 16 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.authBg },
+    // Columna centrada de 440 máx. (iPad); el contenido se ancla abajo, sobre el área segura.
+    column: {
+      flex: 1,
+      width: '100%',
+      maxWidth: MAX_SCREEN_WIDTH,
+      alignSelf: 'center',
+      justifyContent: 'flex-end',
+    },
+    buttons: { marginTop: 120, gap: 16 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

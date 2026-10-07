@@ -12,8 +12,8 @@ import {
   ScreenHeader,
   SwipeRow,
   Text,
-  colors,
   type LucideName,
+  useColors,
 } from '@/design-system';
 import type { Emoji } from '@/data';
 import { useDeleteItem, type DeleteKind } from '@/features/deletion';
@@ -60,6 +60,7 @@ export function ManageListScreen({
   isError,
   onItemPress,
 }: Props) {
+  const colors = useColors();
   const router = useRouter();
   const del = useDeleteItem(kind);
   return (

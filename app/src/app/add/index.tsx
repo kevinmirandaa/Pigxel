@@ -8,14 +8,14 @@ import {
   Content,
   Screen,
   ScreenHeader,
-  colors,
+  useColors,
   type LucideName,
 } from '@/design-system';
 
 interface Item {
   title: string;
   icon: LucideName;
-  tint: string;
+  tint: 'addPiggy' | 'addNotebook' | 'addCard' | 'expense';
   form: Href;
   addLabel: string;
 }
@@ -24,28 +24,28 @@ const ITEMS: Item[] = [
   {
     title: 'Cuenta',
     icon: 'piggy-bank',
-    tint: colors.addPiggy,
+    tint: 'addPiggy',
     form: '/add/account',
     addLabel: 'Agregar cuenta',
   },
   {
     title: 'Categoría',
     icon: 'notebook-text',
-    tint: colors.addNotebook,
+    tint: 'addNotebook',
     form: '/add/category',
     addLabel: 'Agregar categoría',
   },
   {
     title: 'Suscripción',
     icon: 'credit-card',
-    tint: colors.addCard,
+    tint: 'addCard',
     form: '/add/subscription',
     addLabel: 'Agregar suscripción',
   },
   {
     title: 'Objetivo',
     icon: 'target',
-    tint: colors.expense,
+    tint: 'expense',
     form: '/add/goal',
     addLabel: 'Agregar objetivo',
   },
@@ -54,6 +54,7 @@ const ITEMS: Item[] = [
 /** Menú Agregar: solo para CREAR. Tocar una fila abre su formulario; las listas viven en Ajustes. */
 export default function AddMenuScreen() {
   const router = useRouter();
+  const colors = useColors();
   return (
     <Screen scroll>
       <ScreenHeader title="Agregar" onBack={() => goBackOr(router, '/(tabs)')} />
@@ -63,7 +64,7 @@ export default function AddMenuScreen() {
             key={item.title}
             title={item.title}
             icon={item.icon}
-            tint={item.tint}
+            tint={colors[item.tint]}
             addLabel={item.addLabel}
             onPress={() => router.push(item.form)}
           />

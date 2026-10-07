@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { Pressable as RNPressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -19,7 +19,9 @@ import { OTP_ERROR_STEP_MS, errorClearOrder, landingDelays, parseOtpInput } from
 
 import { Icon } from '../primitives/Icon';
 import { Text } from '../primitives/Text';
-import { OTP_EXTRA_INSET, colors, layout, motion, radii } from '../tokens';
+import { OTP_EXTRA_INSET, layout, motion, radii } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export type OtpStatus = 'idle' | 'error' | 'success';
 
@@ -35,8 +37,6 @@ export interface OtpFieldProps {
   /** Termina la animación de error (el padre limpia el código aquí). */
   onErrorAnimationEnd?: () => void;
 }
-
-const ERROR_TINT = '#FFE3E3';
 
 /**
  * Código de verificación animado (mismo diseño: 6 casillas de 77 de alto, radio 15, relleno `#EAEAEA`, cursor
@@ -54,6 +54,8 @@ export function OtpField({
   status = 'idle',
   onErrorAnimationEnd,
 }: OtpFieldProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const inputRef = useRef<TextInput>(null);
   const reduced = useReducedMotion();
   const [focused, setFocused] = useState(autoFocus);
@@ -161,7 +163,7 @@ export function OtpField({
               .reduceMotion(ReduceMotion.System)}
             style={styles.strip}
           >
-            <Icon name="check" size={34} color={colors.white} />
+            <Icon name="check" size={34} color={colors.buttonPrimaryText} />
           </Animated.View>
         ) : null}
       </View>
@@ -182,6 +184,8 @@ function Cell({
   reduced: boolean;
   children?: React.ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const scale = useSharedValue(1);
   const seen = useRef<string | undefined>(undefined);
 
@@ -196,7 +200,7 @@ function Cell({
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
-    <Animated.View style={[styles.cell, tinted && { backgroundColor: ERROR_TINT }, style]}>
+    <Animated.View style={[styles.cell, tinted && { backgroundColor: colors.otpError }, style]}>
       {digit ? (
         <Animated.View
           key={digit}
@@ -221,30 +225,36 @@ function Cell({
   );
 }
 
-const styles = StyleSheet.create({
-  // Ancho flexible: el bloque es el contenido menos 6 pt por lado y las 6 casillas se reparten ese ancho (mismo espaciado).
-  wrap: { alignSelf: 'stretch', marginHorizontal: OTP_EXTRA_INSET },
-  row: { flexDirection: 'row', gap: layout.otp.gap },
-  cell: {
-    flex: 1,
-    height: layout.otp.cellHeight,
-    borderRadius: radii.otp,
-    backgroundColor: colors.otpCell,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  digit: { includeFontPadding: false },
-  caret: { width: 3, height: 40, borderRadius: 1.5, backgroundColor: colors.black },
-  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  strip: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: radii.otp,
-    backgroundColor: colors.black,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    // Ancho flexible: el bloque es el contenido menos 6 pt por lado y las 6 casillas se reparten ese ancho (mismo espaciado).
+    wrap: { alignSelf: 'stretch', marginHorizontal: OTP_EXTRA_INSET },
+    row: { flexDirection: 'row', gap: layout.otp.gap },
+    cell: {
+      flex: 1,
+      height: layout.otp.cellHeight,
+      borderRadius: radii.otp,
+      backgroundColor: colors.otpCell,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    digit: { includeFontPadding: false },
+    caret: { width: 3, height: 40, borderRadius: 1.5, backgroundColor: colors.ink },
+    hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+    strip: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      borderRadius: radii.otp,
+      backgroundColor: colors.ink,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

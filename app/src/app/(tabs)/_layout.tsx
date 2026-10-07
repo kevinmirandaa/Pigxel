@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 
-import { FloatingTabBar, colors } from '@/design-system';
+import { FloatingTabBar, useColors } from '@/design-system';
 
 /**
  * Tres pestañas con la barra flotante de vidrio: Cuentas (`index`), Actividad (`activity`) y Ajustes (`settings`,
@@ -8,6 +8,7 @@ import { FloatingTabBar, colors } from '@/design-system';
  * (las pantallas no se desmontan).
  */
 export default function TabsLayout() {
+  const colors = useColors();
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}

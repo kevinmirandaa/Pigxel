@@ -1,9 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '../primitives/Icon';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
 import type { LucideName } from './lucide';
 import { iconSize, iconStroke } from './iconTokens';
+import { useColors } from '../theme';
 
 export interface IconCircleProps {
   name: LucideName;
@@ -18,13 +19,19 @@ export function IconCircle({
   name,
   color,
   size = layout.menuIconBox,
-  background = colors.menuIconBox,
+  background,
 }: IconCircleProps) {
+  const colors = useColors();
   return (
     <View
       style={[
         styles.circle,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: background },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: background ?? colors.menuIconBox,
+        },
       ]}
     >
       <Icon name={name} size={iconSize.addMenu} color={color} strokeWidth={iconStroke.default} />

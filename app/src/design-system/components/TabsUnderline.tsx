@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface TabsUnderlineItem<T extends string> {
   value: T;
@@ -25,6 +27,7 @@ const LINE = layout.tabsUnderline.width;
  * negro de 50 pt centrado bajo la activa, que se desliza. Centradas en la pantalla (86 → 316 en el Figma).
  */
 export function TabsUnderline<T extends string>({ items, value, onChange }: TabsUnderlineProps<T>) {
+  const styles = useStyles();
   const activeIndex = Math.max(
     0,
     items.findIndex((i) => i.value === value),
@@ -66,17 +69,23 @@ export function TabsUnderline<T extends string>({ items, value, onChange }: Tabs
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { alignSelf: 'center', width: LABEL_W * 2 },
-  row: { flexDirection: 'row' },
-  item: { width: LABEL_W, height: 44, alignItems: 'center', justifyContent: 'center' },
-  // Texto de 27 pt de alto en y=352; la línea cae en y=382 → 30 pt bajo la parte superior de la etiqueta.
-  line: {
-    position: 'absolute',
-    top: 35,
-    width: LINE,
-    height: T,
-    borderRadius: T / 2,
-    backgroundColor: colors.black,
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    wrap: { alignSelf: 'center', width: LABEL_W * 2 },
+    row: { flexDirection: 'row' },
+    item: { width: LABEL_W, height: 44, alignItems: 'center', justifyContent: 'center' },
+    // Texto de 27 pt de alto en y=352; la línea cae en y=382 → 30 pt bajo la parte superior de la etiqueta.
+    line: {
+      position: 'absolute',
+      top: 35,
+      width: LINE,
+      height: T,
+      borderRadius: T / 2,
+      backgroundColor: colors.ink,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

@@ -4,7 +4,8 @@ import { iconSize, iconStroke, type LucideName } from '../icons';
 import { Icon } from '../primitives/Icon';
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors } from '../tokens';
+
+import { useColors } from '../theme';
 
 export interface EmptyStateProps {
   icon?: LucideName;
@@ -26,6 +27,7 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: EmptyStateProps) {
+  const colors = useColors();
   return (
     <View
       style={styles.wrap}

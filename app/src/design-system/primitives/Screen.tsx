@@ -11,8 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MAX_SCREEN_WIDTH, SCREEN_MARGIN, colors, layout } from '../tokens';
+import { MAX_SCREEN_WIDTH, SCREEN_MARGIN, layout } from '../tokens';
 import { closeOpenSwipeRow, consumeSwipeRowTouch } from './swipeRegistry';
+import { useColors } from '../theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -47,6 +48,7 @@ export function Screen({
   avoidKeyboard = false,
   refreshControl,
 }: ScreenProps) {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const backgroundColor = background === 'auth' ? colors.authBg : colors.bg;
   const bottom = tabBar ? layout.tabBarClearance : Math.max(insets.bottom, 16) + 8;

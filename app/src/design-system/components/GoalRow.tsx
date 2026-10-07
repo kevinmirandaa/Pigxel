@@ -5,8 +5,9 @@ import type { Emoji } from '@/data';
 import { EmojiBadge } from '../primitives/EmojiBadge';
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
 import { Card } from './Card';
+import { useColors } from '../theme';
 
 export interface GoalRowProps {
   name: string;
@@ -24,6 +25,7 @@ export interface GoalRowProps {
  * actual en negro y la meta en azul, alineados con esas dos líneas. No es pulsable (el Figma no tiene detalle).
  */
 export function GoalRow({ name, emoji, saved, target, onPress }: GoalRowProps) {
+  const colors = useColors();
   const card = (
     <Card style={styles.row}>
       <EmojiBadge emoji={emoji} size={layout.emojiSize} />

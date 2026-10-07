@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode, useMemo } from 'react';
 import { LayoutAnimation, Pressable as RNPressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -8,7 +8,9 @@ import { SWIPE_REVEAL } from '@/lib/swipe';
 
 import { registerOpen, registry, unregister } from '../primitives/swipeRegistry';
 import { Text } from '../primitives/Text';
-import { colors } from '../tokens';
+
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface SwipeRowProps {
   children: ReactNode;
@@ -38,6 +40,7 @@ export function SwipeRow({
   radius = 20,
   inGroup = false,
 }: SwipeRowProps) {
+  const styles = useStyles();
   const ref = useRef<SwipeableMethods>(null);
   const busy = useRef(false);
   const [hidden, setHidden] = useState(false);
@@ -120,15 +123,21 @@ export function SwipeRow({
   );
 }
 
-const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
-  group: { backgroundColor: colors.card },
-  action: {
-    width: SWIPE_REVEAL,
-    backgroundColor: colors.expense,
-    overflow: 'hidden',
-  },
-  actionGap: { marginLeft: 8 },
-  actionButton: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { color: colors.white },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    clip: { overflow: 'hidden' },
+    group: { backgroundColor: colors.card },
+    action: {
+      width: SWIPE_REVEAL,
+      backgroundColor: colors.expense,
+      overflow: 'hidden',
+    },
+    actionGap: { marginLeft: 8 },
+    actionButton: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    actionLabel: { color: colors.onDestructive },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

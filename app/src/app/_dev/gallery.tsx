@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, useMemo } from 'react';
 import {
   Platform,
   Pressable as RNPressable,
@@ -40,7 +40,6 @@ import {
   Text,
   Toggle,
   addMenuTones,
-  colors,
   columnWidth,
   contentWidth,
   font,
@@ -49,6 +48,8 @@ import {
   textVariants,
   type LucideName,
   type TextVariant,
+  useColors,
+  type Colors,
 } from '@/design-system';
 import { formatCurrency } from '@/lib/formatCurrency';
 
@@ -157,6 +158,7 @@ const ICON_GROUPS: { title: string; names: LucideName[] }[] = [
 ];
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Content>
@@ -172,13 +174,18 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   );
 }
 
-const Label = ({ children }: { children: string }) => (
-  <Text variant="micro" tone="secondary" style={styles.label}>
-    {children}
-  </Text>
-);
+const Label = ({ children }: { children: string }) => {
+  const styles = useStyles();
+  return (
+    <Text variant="micro" tone="secondary" style={styles.label}>
+      {children}
+    </Text>
+  );
+};
 
 function GalleryContent() {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
@@ -236,7 +243,7 @@ function GalleryContent() {
               >
                 <Text
                   variant="label"
-                  style={{ color: selected ? colors.white : colors.textPrimary }}
+                  style={{ color: selected ? colors.buttonPrimaryText : colors.textPrimary }}
                 >
                   {w ?? 'Real'}
                 </Text>
@@ -723,7 +730,7 @@ function GalleryContent() {
                     {group.names.map((name) => (
                       <View key={name} style={styles.iconCell}>
                         <View style={styles.iconPair}>
-                          <Icon name={name} size={24} color={colors.black} />
+                          <Icon name={name} size={24} color={colors.ink} />
                           <Icon name={name} size={24} color={colors.iconMuted} />
                         </View>
                         <Text variant="micro" tone="secondary" numberOfLines={1}>
@@ -745,59 +752,65 @@ function GalleryContent() {
   );
 }
 
-const styles = StyleSheet.create({
-  link: { marginTop: 4 },
-  widthTitle: { marginTop: 16, marginBottom: 8 },
-  chips: { flexDirection: 'row', gap: 8, marginBottom: 6, flexWrap: 'wrap' },
-  chip2: {
-    minWidth: 56,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.segment,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: { backgroundColor: colors.black, borderColor: colors.black },
-  frame: {
-    alignSelf: 'center',
-    marginTop: 16,
-    backgroundColor: colors.bg,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-    paddingBottom: 16,
-  },
-  section: { marginTop: 28 },
-  sectionBody: { marginTop: 12, gap: 12 },
-  note: { marginTop: 2 },
-  gap: { gap: 12 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  label: { marginBottom: 2 },
-  center: { textAlign: 'center' },
-  centerCol: { alignItems: 'center', gap: 16 },
-  onWhite: { backgroundColor: colors.authBg, padding: 12, borderRadius: 16 },
-  onWhiteFull: { backgroundColor: colors.authBg, paddingVertical: 16 },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  swatch: { width: 88 },
-  chip: {
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 4,
-  },
-  headerDemo: {
-    height: 140,
-    overflow: 'hidden',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-  },
-  goalCard: { padding: 16, gap: 10 },
-  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  iconCell: { width: 84, alignItems: 'center', gap: 6 },
-  iconPair: { flexDirection: 'row', gap: 8, alignItems: 'center', height: 28 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    link: { marginTop: 4 },
+    widthTitle: { marginTop: 16, marginBottom: 8 },
+    chips: { flexDirection: 'row', gap: 8, marginBottom: 6, flexWrap: 'wrap' },
+    chip2: {
+      minWidth: 56,
+      minHeight: 44,
+      paddingHorizontal: 14,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.segment,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+    frame: {
+      alignSelf: 'center',
+      marginTop: 16,
+      backgroundColor: colors.bg,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.border,
+      paddingBottom: 16,
+    },
+    section: { marginTop: 28 },
+    sectionBody: { marginTop: 12, gap: 12 },
+    note: { marginTop: 2 },
+    gap: { gap: 12 },
+    row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+    label: { marginBottom: 2 },
+    center: { textAlign: 'center' },
+    centerCol: { alignItems: 'center', gap: 16 },
+    onWhite: { backgroundColor: colors.authBg, padding: 12, borderRadius: 16 },
+    onWhiteFull: { backgroundColor: colors.authBg, paddingVertical: 16 },
+    swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+    swatch: { width: 88 },
+    chip: {
+      height: 36,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: 4,
+    },
+    headerDemo: {
+      height: 140,
+      overflow: 'hidden',
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.border,
+    },
+    goalCard: { padding: 16, gap: 10 },
+    iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+    iconCell: { width: 84, alignItems: 'center', gap: 6 },
+    iconPair: { flexDirection: 'row', gap: 8, alignItems: 'center', height: 28 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

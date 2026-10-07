@@ -5,7 +5,10 @@ import { EmojiBadge } from '../primitives/EmojiBadge';
 import { Icon } from '../primitives/Icon';
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
+import { useMemo } from 'react';
 
 export interface SelectorRowProps {
   /** Etiqueta fija ("Cuenta", "Categoría"). */
@@ -22,6 +25,8 @@ export interface SelectorRowProps {
  * (emoji + nombre) y chevron a la derecha. Al tocarla se abre una `SelectionSheet`.
  */
 export function SelectorRow({ label, value, emoji, error, onPress }: SelectorRowProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.stretch}>
       <Pressable
@@ -76,39 +81,45 @@ export function SelectorRow({ label, value, emoji, error, onPress }: SelectorRow
 
 const H = layout.field.height;
 
-const styles = StyleSheet.create({
-  stretch: { alignSelf: 'stretch' },
-  flex: { flex: 1 },
-  pill: {
-    height: H,
-    borderRadius: H / 2,
-    backgroundColor: colors.white,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: layout.field.textLeftNoIcon,
-    paddingRight: 22,
-    gap: 12,
-  },
-  border: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    bottom: -1,
-    borderRadius: H / 2 + 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  label: { color: colors.textPrimary },
-  labelSet: { flexShrink: 0 },
-  value: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 8,
-    minWidth: 0,
-  },
-  valueText: { flexShrink: 1 },
-  error: { color: colors.expense, marginTop: 6, marginLeft: 20 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    stretch: { alignSelf: 'stretch' },
+    flex: { flex: 1 },
+    pill: {
+      height: H,
+      borderRadius: H / 2,
+      backgroundColor: colors.field,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: layout.field.textLeftNoIcon,
+      paddingRight: 22,
+      gap: 12,
+    },
+    border: {
+      position: 'absolute',
+      top: -1,
+      left: -1,
+      right: -1,
+      bottom: -1,
+      borderRadius: H / 2 + 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    label: { color: colors.textPrimary },
+    labelSet: { flexShrink: 0 },
+    value: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: 8,
+      minWidth: 0,
+    },
+    valueText: { flexShrink: 1 },
+    error: { color: colors.expense, marginTop: 6, marginLeft: 20 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

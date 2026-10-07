@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 
 import { Text } from '../primitives/Text';
-import { colors } from '../tokens';
+
+import { useColors } from '../theme';
 
 export interface InlineMessageProps {
   /** `error` (validación/servidor, rojo) o `success` (aviso breve, verde del aviso de Límite). */
@@ -11,6 +12,7 @@ export interface InlineMessageProps {
 
 /** Mensaje breve bajo un campo o botón (estado que el Figma no define; discreto y en español). */
 export function InlineMessage({ tone = 'error', children }: InlineMessageProps) {
+  const colors = useColors();
   return (
     <Text
       variant="fieldLabel"

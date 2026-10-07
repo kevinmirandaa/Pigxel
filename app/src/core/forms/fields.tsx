@@ -1,7 +1,7 @@
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { PillInput, Text, colors, type PillInputProps } from '@/design-system';
+import { PillInput, Text, type PillInputProps, useColors } from '@/design-system';
 import { EmojiPickerButton } from '@/design-system';
 import { formatAmountInput, sanitizeAmountDigits } from '@/lib/amountInput';
 
@@ -59,6 +59,7 @@ export function EmojiField<T extends FieldValues>({
   control: Control<T>;
   name: Path<T>;
 }) {
+  const colors = useColors();
   return (
     <Controller
       control={control}

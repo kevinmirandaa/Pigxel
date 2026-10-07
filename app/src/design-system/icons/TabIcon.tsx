@@ -1,8 +1,9 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Icon } from '../primitives/Icon';
-import { colors } from '../tokens';
+
 import { iconSize, iconStroke } from './iconTokens';
+import { useColors } from '../theme';
 
 export type TabIconName = 'wallet' | 'activity' | 'layers';
 
@@ -26,6 +27,7 @@ const LINE_NAME = {
  * Las siluetas rellenas usan los mismos trazos de Lucide (viewBox 24) y se dibujan aquí porque Lucide solo trae contorno.
  */
 export function TabIcon({ name, active, size = iconSize.tab }: TabIconProps) {
+  const colors = useColors();
   if (!active) {
     return (
       <Icon
@@ -36,7 +38,7 @@ export function TabIcon({ name, active, size = iconSize.tab }: TabIconProps) {
       />
     );
   }
-  const ink = colors.black;
+  const ink = colors.ink;
   if (name === 'activity') {
     return <Icon name={LINE_NAME.activity} size={size} color={ink} strokeWidth={3.25} />;
   }
@@ -55,7 +57,7 @@ export function TabIcon({ name, active, size = iconSize.tab }: TabIconProps) {
           fill={ink}
           {...stroke}
         />
-        <Circle cx={17.25} cy={14} r={1.5} fill={colors.white} />
+        <Circle cx={17.25} cy={14} r={1.5} fill={colors.buttonPrimaryText} />
       </Svg>
     );
   }

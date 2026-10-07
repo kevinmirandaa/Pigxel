@@ -4,8 +4,11 @@ import { iconSize, iconStroke, type LucideName } from '../icons';
 import { Icon } from '../primitives/Icon';
 import { Pressable, type PressableProps } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout, radii } from '../tokens';
+import { layout, radii } from '../tokens';
 import { GlassSurface } from './GlassSurface';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
+import { useMemo } from 'react';
 
 export interface PrimaryButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   label: string;
@@ -35,6 +38,8 @@ export function PrimaryButton({
   accessibilityLabel,
   ...rest
 }: PrimaryButtonProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const inactive = disabled || loading;
   const common = {
     accessibilityLabel: accessibilityLabel ?? label,
@@ -54,7 +59,7 @@ export function PrimaryButton({
           style={[styles.glass, inactive && styles.dim]}
         >
           {leftIcon ? (
-            <Icon name={leftIcon} size={22} color={colors.black} strokeWidth={iconStroke.default} />
+            <Icon name={leftIcon} size={22} color={colors.ink} strokeWidth={iconStroke.default} />
           ) : null}
           <Text variant="button" style={styles.glassText} numberOfLines={1}>
             {label}
@@ -72,12 +77,12 @@ export function PrimaryButton({
         </Text>
         <View style={styles.arrow}>
           {loading ? (
-            <ActivityIndicator color={colors.white} size="small" />
+            <ActivityIndicator color={colors.buttonPrimaryText} size="small" />
           ) : withArrow ? (
             <Icon
               name="arrow-right"
               size={iconSize.arrow}
-              color={colors.white}
+              color={colors.buttonPrimaryText}
               strokeWidth={iconStroke.firm}
             />
           ) : null}
@@ -87,26 +92,32 @@ export function PrimaryButton({
   );
 }
 
-const styles = StyleSheet.create({
-  stretch: { alignSelf: 'stretch' },
-  button: {
-    height: layout.primaryButton.height,
-    borderRadius: layout.primaryButton.height / 2,
-    backgroundColor: colors.buttonPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Texto centrado con holgura a ambos lados para que nunca pise la flecha (22 + 18 + 22).
-  label: { paddingHorizontal: 62 },
-  arrow: { position: 'absolute', right: 22, height: '100%', justifyContent: 'center' },
-  glass: {
-    height: layout.primaryButton.height,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-  },
-  glassText: { includeFontPadding: false },
-  dim: { opacity: 0.4 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    stretch: { alignSelf: 'stretch' },
+    button: {
+      height: layout.primaryButton.height,
+      borderRadius: layout.primaryButton.height / 2,
+      backgroundColor: colors.buttonPrimary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    // Texto centrado con holgura a ambos lados para que nunca pise la flecha (22 + 18 + 22).
+    label: { paddingHorizontal: 62 },
+    arrow: { position: 'absolute', right: 22, height: '100%', justifyContent: 'center' },
+    glass: {
+      height: layout.primaryButton.height,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 12,
+      paddingHorizontal: 20,
+    },
+    glassText: { includeFontPadding: false },
+    dim: { opacity: 0.4 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

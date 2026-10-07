@@ -13,8 +13,8 @@ import {
   Screen,
   ScreenHeader,
   Text,
-  colors,
   layout,
+  useColors,
 } from '@/design-system';
 import {
   THRESHOLD_TEXT,
@@ -30,6 +30,7 @@ import { formatCurrency } from '@/lib/formatCurrency';
  * que cruzaron un umbral. Al abrirla, los umbrales de objetivos quedan como vistos (el punto de la campana se apaga).
  */
 export default function NotificationsScreen() {
+  const colors = useColors();
   const router = useRouter();
   const { items, isLoading } = useInbox();
   const markSeen = useMarkInboxSeen();

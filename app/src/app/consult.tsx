@@ -1,7 +1,7 @@
 // design-spec: app-screens/consultar.png · screens/consultar.png
 import { useCurrency } from '@/stores';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 
 import { goBackOr } from '@/core/navigation';
@@ -12,9 +12,11 @@ import {
   Screen,
   ScreenHeader,
   Text,
-  colors,
   font,
   layout,
+  useColorSchemeName,
+  useColors,
+  type Colors,
 } from '@/design-system';
 import { computeConsult, limitNotice, useConsultContext } from '@/features/consult';
 import { formatCurrency } from '@/lib/formatCurrency';
@@ -25,6 +27,9 @@ import { formatAmountInput, parseAmountInput, sanitizeAmountDigits } from '@/lib
  * abre Agregar gasto con el monto cargado; esta pantalla nunca envía datos.
  */
 export default function ConsultScreen() {
+  const colors = useColors();
+  const scheme = useColorSchemeName();
+  const styles = useStyles();
   useCurrency();
   const router = useRouter();
   const context = useConsultContext();
@@ -47,13 +52,14 @@ export default function ConsultScreen() {
         <View style={styles.input}>
           <View pointerEvents="none" style={styles.border} />
           <TextInput
+            keyboardAppearance={scheme}
             value={formatAmountInput(digits)}
             onChangeText={(t) => setDigits(sanitizeAmountDigits(t))}
             placeholder="Monto"
             placeholderTextColor={colors.textPlaceholder}
             keyboardType="number-pad"
             accessibilityLabel="Monto a consultar"
-            selectionColor={colors.black}
+            selectionColor={colors.ink}
             allowFontScaling={false}
             style={styles.inputText}
           />
@@ -109,6 +115,7 @@ export default function ConsultScreen() {
 }
 
 function ReadOnlyPill({ value, color, label }: { value: string; color?: string; label?: string }) {
+  const styles = useStyles();
   return (
     <View
       style={styles.pill}
@@ -131,45 +138,51 @@ function ReadOnlyPill({ value, color, label }: { value: string; color?: string; 
 
 const H = layout.field.height;
 
-const styles = StyleSheet.create({
-  body: { marginTop: 24 },
-  input: {
-    height: H,
-    borderRadius: H / 2,
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-  },
-  inputText: {
-    ...font('regular'),
-    fontSize: 16,
-    color: colors.textPrimary,
-    paddingHorizontal: 23,
-    height: H,
-  },
-  border: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    bottom: -1,
-    borderRadius: H / 2 + 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  results: { marginTop: 20, gap: 12 },
-  block: { gap: 6 },
-  caption: { color: colors.textPlaceholder, marginLeft: 8 },
-  pill: {
-    height: H,
-    borderRadius: H / 2,
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  pillText: { textAlign: 'center' },
-  notice: { alignItems: 'center', gap: 2, marginTop: 4 },
-  noticeTitle: { color: colors.expense, textAlign: 'center' },
-  noticeDetail: { color: colors.expense, textAlign: 'center' },
-  loading: { marginTop: 32 },
-  action: { marginTop: 48 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    body: { marginTop: 24 },
+    input: {
+      height: H,
+      borderRadius: H / 2,
+      backgroundColor: colors.field,
+      justifyContent: 'center',
+    },
+    inputText: {
+      ...font('regular'),
+      fontSize: 16,
+      color: colors.textPrimary,
+      paddingHorizontal: 23,
+      height: H,
+    },
+    border: {
+      position: 'absolute',
+      top: -1,
+      left: -1,
+      right: -1,
+      bottom: -1,
+      borderRadius: H / 2 + 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    results: { marginTop: 20, gap: 12 },
+    block: { gap: 6 },
+    caption: { color: colors.textPlaceholder, marginLeft: 8 },
+    pill: {
+      height: H,
+      borderRadius: H / 2,
+      backgroundColor: colors.field,
+      justifyContent: 'center',
+      paddingHorizontal: 20,
+    },
+    pillText: { textAlign: 'center' },
+    notice: { alignItems: 'center', gap: 2, marginTop: 4 },
+    noticeTitle: { color: colors.expense, textAlign: 'center' },
+    noticeDetail: { color: colors.expense, textAlign: 'center' },
+    loading: { marginTop: 32 },
+    action: { marginTop: 48 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

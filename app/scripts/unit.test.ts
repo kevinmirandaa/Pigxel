@@ -52,7 +52,7 @@ import {
 import { percent } from '../src/lib/utils';
 import type { Repositories } from '../src/data/repositories';
 import { monotonePath } from '../src/design-system/components/lineChartMath';
-import { colors } from '../src/design-system/tokens/colors';
+import { lightColors as colors } from '../src/design-system/tokens/colors';
 import { layout } from '../src/design-system/tokens/spacing';
 import {
   authPasswordSchema,

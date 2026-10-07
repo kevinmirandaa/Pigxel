@@ -2,7 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { glass } from '../tokens';
+import { useColorSchemeName } from '../theme';
+import { glass, glassDark } from '../tokens';
 
 /**
  * Liquid Glass NATIVO (iOS 26+) si el módulo existe y el sistema lo soporta; si no, el respaldo
@@ -47,12 +48,15 @@ export function GlassSurface({
   children,
 }: GlassSurfaceProps) {
   const native = isNativeGlassAvailable();
+  const dark = useColorSchemeName() === 'dark';
+  const tokens = dark ? glassDark : glass;
 
   if (native && glassModule) {
     const { GlassView } = glassModule;
     return (
       <GlassView
         glassEffectStyle="regular"
+        colorScheme={dark ? 'dark' : 'light'}
         isInteractive={interactive}
         style={[{ borderRadius: radius }, style]}
       >
@@ -61,12 +65,12 @@ export function GlassSurface({
     );
   }
 
-  const gradient = variant === 'active' ? glass.activeGradient : glass.gradient;
+  const gradient = variant === 'active' ? tokens.activeGradient : tokens.gradient;
   return (
     <View
       style={[
         { borderRadius: radius },
-        variant === 'default' ? { boxShadow: glass.boxShadow } : null,
+        variant === 'default' ? { boxShadow: tokens.boxShadow } : null,
         style,
       ]}
     >
@@ -78,7 +82,7 @@ export function GlassSurface({
             borderRadius: radius,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: variant === 'active' ? glass.activeBorder : glass.border,
+            borderColor: variant === 'active' ? tokens.activeBorder : tokens.border,
           },
         ]}
       >

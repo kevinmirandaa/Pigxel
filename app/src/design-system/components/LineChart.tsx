@@ -7,7 +7,9 @@ import { formatCurrency } from '@/lib/formatCurrency';
 
 import { Text } from '../primitives/Text';
 import { monotonePath, type Pt } from './lineChartMath';
-import { colors, font, layout } from '../tokens';
+import { font, layout } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface LineChartProps {
   /** 7 puntos (Lun…Dom). */
@@ -38,6 +40,8 @@ export function LineChart({
   onSelectIndex,
   height = layout.chart.height,
 }: LineChartProps) {
+  const colors = useColors();
+  const styles = useStyles();
   // Ancho flexible: se mide el contenedor y la geometría (paso entre días, tooltip) se recalcula.
   const [width, setWidth] = useState<number>(layout.chart.fallbackWidth);
   const n = data.length;
@@ -80,8 +84,8 @@ export function LineChart({
       <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0.07} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+            <Stop offset="0" stopColor={colors.chartFill} stopOpacity={0.07} />
+            <Stop offset="1" stopColor={colors.chartFill} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Line
@@ -89,7 +93,7 @@ export function LineChart({
           y1={AXIS_Y}
           x2={width}
           y2={AXIS_Y}
-          stroke="#E4E4E4"
+          stroke={colors.chartGrid}
           strokeWidth={1}
           strokeDasharray="2 3"
         />
@@ -99,7 +103,7 @@ export function LineChart({
             y1={AXIS_Y - ((0 - min) / range) * (AXIS_Y - TOP_Y)}
             x2={width}
             y2={AXIS_Y - ((0 - min) / range) * (AXIS_Y - TOP_Y)}
-            stroke="#D9D9D9"
+            stroke={colors.chartAxis}
             strokeWidth={1}
           />
         ) : null}
@@ -130,8 +134,8 @@ export function LineChart({
             cx={sel.x}
             cy={sel.y}
             r={4.5}
-            fill={colors.black}
-            stroke={colors.white}
+            fill={colors.chartDot}
+            stroke={colors.chartDotRing}
             strokeWidth={1.5}
           />
         ) : null}
@@ -162,7 +166,7 @@ export function LineChart({
             style={[
               styles.label,
               {
-                color: i === selected ? colors.black : colors.textPlaceholder,
+                color: i === selected ? colors.ink : colors.textPlaceholder,
                 fontWeight: i === selected ? '700' : '400',
               },
             ]}
@@ -175,28 +179,34 @@ export function LineChart({
   );
 }
 
-const styles = StyleSheet.create({
-  tooltip: {
-    position: 'absolute',
-    width: TOOLTIP_W,
-    height: TOOLTIP_H,
-    borderRadius: TOOLTIP_H / 2 + 1,
-    backgroundColor: colors.tooltipBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tooltipText: {
-    ...font('semibold'),
-    fontSize: 8.5,
-    color: colors.white,
-    includeFontPadding: false,
-  },
-  column: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  label: { ...font('regular'), fontSize: 9.5, marginBottom: 5, includeFontPadding: false },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    tooltip: {
+      position: 'absolute',
+      width: TOOLTIP_W,
+      height: TOOLTIP_H,
+      borderRadius: TOOLTIP_H / 2 + 1,
+      backgroundColor: colors.tooltipBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tooltipText: {
+      ...font('semibold'),
+      fontSize: 8.5,
+      color: colors.tooltipText,
+      includeFontPadding: false,
+    },
+    column: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+    },
+    label: { ...font('regular'), fontSize: 9.5, marginBottom: 5, includeFontPadding: false },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

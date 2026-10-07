@@ -17,7 +17,7 @@ import {
   SettingsGroup,
   SettingsRow,
   Text,
-  colors,
+  useColors,
 } from '@/design-system';
 import { changePasswordSchema, useChangePassword } from '@/features/settings';
 
@@ -31,6 +31,7 @@ const LABELS: Record<Key, string> = {
 const ORDER: Key[] = ['currentPassword', 'newPassword', 'repeatPassword'];
 
 export default function PasswordScreen() {
+  const colors = useColors();
   const router = useRouter();
   const change = useChangePassword();
   const [values, setValues] = useState(EMPTY);

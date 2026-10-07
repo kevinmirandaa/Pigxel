@@ -1,6 +1,9 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
+import { useMemo } from 'react';
 
 export interface ProgressBarProps {
   /** Avance 0–100. */
@@ -15,6 +18,7 @@ export function ProgressBar({
   style,
   accessibilityLabel = 'Avance del objetivo',
 }: ProgressBarProps) {
+  const styles = useStyles();
   const value = Math.min(100, Math.max(0, percent));
   return (
     <View
@@ -28,12 +32,22 @@ export function ProgressBar({
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    height: layout.progress.height,
-    borderRadius: layout.progress.height / 2,
-    backgroundColor: colors.progressTrack,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: layout.progress.height / 2, backgroundColor: colors.blue },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    track: {
+      height: layout.progress.height,
+      borderRadius: layout.progress.height / 2,
+      backgroundColor: colors.progressTrack,
+      overflow: 'hidden',
+    },
+    fill: {
+      height: '100%',
+      borderRadius: layout.progress.height / 2,
+      backgroundColor: colors.blue,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

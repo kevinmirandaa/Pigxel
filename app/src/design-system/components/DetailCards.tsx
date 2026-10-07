@@ -5,9 +5,10 @@ import type { Emoji } from '@/data';
 import { EmojiBadge } from '../primitives/EmojiBadge';
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
 import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
+import { useColors } from '../theme';
 
 export interface SubscriptionCardProps {
   emoji: Emoji;
@@ -64,6 +65,7 @@ export interface GoalCardProps {
 
 /** Tarjeta de objetivo (Ajustes): ahorro actual, meta en azul, barra de avance y "20% de tu meta". */
 export function GoalCard({ emoji, name, saved, target, percent, onPress }: GoalCardProps) {
+  const colors = useColors();
   const card = (
     <Card style={styles.goal}>
       <View style={styles.goalHead}>

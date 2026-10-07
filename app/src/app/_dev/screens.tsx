@@ -1,5 +1,5 @@
 import { Redirect, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { env } from '@/core/config/env';
@@ -14,7 +14,8 @@ import {
   Screen,
   SectionTitle,
   Text,
-  colors,
+  useColors,
+  type Colors,
 } from '@/design-system';
 import { selectIsAuthenticated, useSessionStore } from '@/stores';
 
@@ -29,6 +30,8 @@ export default function ScreensIndex() {
 }
 
 function ScreensIndexContent() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const authenticated = useSessionStore(selectIsAuthenticated);
   const [busy, setBusy] = useState(false);
@@ -133,19 +136,25 @@ function ScreensIndexContent() {
   );
 }
 
-const styles = StyleSheet.create({
-  back: { marginTop: 20, paddingHorizontal: 20, alignItems: 'flex-start' },
-  body: { marginTop: 24, gap: 12, paddingBottom: 24 },
-  session: { padding: 16, gap: 6 },
-  action: { minHeight: 44, justifyContent: 'center' },
-  group: { gap: 8, marginTop: 8 },
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  rowText: { flex: 1, minWidth: 0 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    back: { marginTop: 20, paddingHorizontal: 20, alignItems: 'flex-start' },
+    body: { marginTop: 24, gap: 12, paddingBottom: 24 },
+    session: { padding: 16, gap: 6 },
+    action: { minHeight: 44, justifyContent: 'center' },
+    group: { gap: 8, marginTop: 8 },
+    row: {
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      gap: 12,
+    },
+    rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
+    rowText: { flex: 1, minWidth: 0 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

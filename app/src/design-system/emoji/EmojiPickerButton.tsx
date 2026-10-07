@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Emoji } from '@/data';
@@ -6,8 +6,10 @@ import type { Emoji } from '@/data';
 import { SmileGlyph } from '../icons/SmileGlyph';
 import { EmojiBadge } from '../primitives/EmojiBadge';
 import { Pressable } from '../primitives/Pressable';
-import { colors, layout } from '../tokens';
+import { layout } from '../tokens';
 import { EmojiPicker } from './EmojiPicker';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface EmojiPickerButtonProps {
   value?: Emoji | null;
@@ -28,6 +30,8 @@ export function EmojiPickerButton({
   size = layout.emojiTrigger.size,
   accessibilityLabel = 'Elegir emoji',
 }: EmojiPickerButtonProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
 
   return (
@@ -56,15 +60,21 @@ export function EmojiPickerButton({
   );
 }
 
-const styles = StyleSheet.create({
-  circle: { backgroundColor: colors.emojiCircle, alignItems: 'center', justifyContent: 'center' },
-  border: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    bottom: -1,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    circle: { backgroundColor: colors.emojiCircle, alignItems: 'center', justifyContent: 'center' },
+    border: {
+      position: 'absolute',
+      top: -1,
+      left: -1,
+      right: -1,
+      bottom: -1,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

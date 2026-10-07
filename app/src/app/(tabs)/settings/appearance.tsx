@@ -17,18 +17,19 @@ import {
   type LucideName,
 } from '@/design-system';
 import { useHomeSummary } from '@/features/accounts';
-import { APPEARANCE_OPTIONS, useSettings, useUpdateSettings } from '@/features/settings';
+import { APPEARANCE_OPTIONS, useUpdateSettings } from '@/features/settings';
 import { formatCurrency } from '@/lib/formatCurrency';
-import { useCurrency } from '@/stores';
+import { useCurrency, usePreferencesStore } from '@/stores';
 
-/** La app sigue en modo claro (decisión del MVP): la preferencia se guarda lista para activarse. */
+/** Claro / Oscuro / Sistema: cambia la app al instante (preferencia local) y se guarda en los ajustes de la cuenta. */
 export default function AppearanceScreen() {
   const router = useRouter();
-  const settings = useSettings();
   const update = useUpdateSettings();
   const summary = useHomeSummary();
   useCurrency();
-  const current = settings.data?.appearance ?? 'system';
+  const setAppearance = usePreferencesStore((s) => s.setAppearance);
+  const localAppearance = usePreferencesStore((s) => s.appearance);
+  const current = localAppearance;
 
   return (
     <Screen scroll tabBar>
@@ -43,7 +44,10 @@ export default function AppearanceScreen() {
               title={o.title}
               subtitle={o.subtitle}
               trailing={o.value === current ? 'check' : 'none'}
-              onPress={() => update.mutate({ appearance: o.value })}
+              onPress={() => {
+                setAppearance(o.value);
+                update.mutate({ appearance: o.value });
+              }}
             />
           ))}
         </SettingsGroup>

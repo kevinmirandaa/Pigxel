@@ -1,6 +1,6 @@
 // design-spec: app-screens/ajustes-informacion-personal.png · screens/ajustes-informacion-personal.png
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { goBackOr } from '@/core/navigation';
@@ -16,7 +16,8 @@ import {
   ScreenHeader,
   SettingsGroup,
   Text,
-  colors,
+  useColors,
+  type Colors,
 } from '@/design-system';
 import {
   fullNameSchema,
@@ -35,6 +36,8 @@ const FIELDS = {
 };
 
 export default function ProfileScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const profile = useProfile();
   const update = useUpdateProfile();
@@ -139,16 +142,22 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  body: { marginTop: 24, gap: 24 },
-  hero: { alignItems: 'center', gap: 6 },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.headerIconBox,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    body: { marginTop: 24, gap: 24 },
+    hero: { alignItems: 'center', gap: 6 },
+    avatar: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      backgroundColor: colors.headerIconBox,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -23,3 +24,15 @@ export const usePreferencesStore = create<PreferencesState>()(
     { name: 'pigxel-preferences', storage: createJSONStorage(() => AsyncStorage) },
   ),
 );
+
+/**
+ * `true` cuando la preferencia guardada (Claro / Oscuro / Sistema) ya se leyó del dispositivo. La app espera a
+ * esto antes de mostrar pantallas, para que el tema correcto se vea desde el primer fotograma (sin parpadeo).
+ */
+export function usePreferencesHydrated(): boolean {
+  return useSyncExternalStore(
+    (onChange) => usePreferencesStore.persist.onFinishHydration(onChange),
+    () => usePreferencesStore.persist.hasHydrated(),
+    () => false,
+  );
+}

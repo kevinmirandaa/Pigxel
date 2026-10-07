@@ -18,7 +18,7 @@ import {
   SectionTitle,
   TabsUnderline,
   Text,
-  colors,
+  useColors,
 } from '@/design-system';
 import { useDeleteItem } from '@/features/deletion';
 import { useHomeSummary } from '@/features/accounts';
@@ -40,6 +40,7 @@ const MODES = [
  * suscripciones) y Objetivos—. Datos de `useHomeSummary` (saldo = suma real de las cuentas). Las filas no navegan.
  */
 export default function AccountsScreen() {
+  const colors = useColors();
   useCurrency();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('accounts');
@@ -70,7 +71,13 @@ export default function AccountsScreen() {
     <Screen
       scroll
       tabBar
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.textSecondary}
+        />
+      }
     >
       <ScreenHeader
         variant="tab"

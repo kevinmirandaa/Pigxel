@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radii } from '../tokens';
+import { radii } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface CardProps {
   children?: ReactNode;
@@ -22,11 +24,15 @@ export function Card({
   children,
   style,
   radius = radii.card,
-  backgroundColor = colors.card,
+  backgroundColor,
   borderless = false,
 }: CardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
-    <View style={[{ backgroundColor, borderRadius: radius }, style]}>
+    <View
+      style={[{ backgroundColor: backgroundColor ?? colors.card, borderRadius: radius }, style]}
+    >
       {children}
       {borderless ? null : (
         <View pointerEvents="none" style={[styles.border, { borderRadius: radius + 1 }]} />
@@ -35,14 +41,20 @@ export function Card({
   );
 }
 
-const styles = StyleSheet.create({
-  border: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    right: -1,
-    bottom: -1,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    border: {
+      position: 'absolute',
+      top: -1,
+      left: -1,
+      right: -1,
+      bottom: -1,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

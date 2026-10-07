@@ -92,6 +92,8 @@ export const lightColors = {
   onDestructive: '#FFFFFF',
   /** Sombra de la perilla del interruptor. */
   knobShadow: 'rgba(0,0,0,0.15)',
+  /** Capa sobre la imagen de fondo de bienvenida (en claro no hay: la imagen se ve como en el Figma). */
+  welcomeScrim: 'rgba(0,0,0,0)',
   /** Paleta del brandbook (igual en ambos temas). */
   brand: {
     objective: '#000000',
@@ -165,6 +167,7 @@ export const darkColors: Colors = {
   badgeRing: '#000000',
   onDestructive: '#FFFFFF',
   knobShadow: 'rgba(0,0,0,0.4)',
+  welcomeScrim: 'rgba(0,0,0,0.82)',
   brand: {
     objective: '#000000',
     creativity: '#454544',

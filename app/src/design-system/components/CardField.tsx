@@ -1,9 +1,11 @@
-import type { ReactNode, Ref } from 'react';
+import { useMemo, type ReactNode, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Pressable } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
-import { colors, font } from '../tokens';
+import { font } from '../tokens';
+import { useColorSchemeName, useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface CardFieldProps {
   /** Etiqueta pequeña gris sobre el valor. */
@@ -36,6 +38,9 @@ export function CardField({
   error,
   disabled = false,
 }: CardFieldProps) {
+  const colors = useColors();
+  const scheme = useColorSchemeName();
+  const styles = useStyles();
   const body = (
     <View style={[styles.row, disabled && styles.dim]}>
       <View style={styles.texts}>
@@ -44,11 +49,12 @@ export function CardField({
         </Text>
         {input ? (
           <TextInput
+            keyboardAppearance={scheme}
             {...input}
             editable={!disabled}
             accessibilityLabel={label}
             placeholderTextColor={colors.textPlaceholder}
-            selectionColor={colors.black}
+            selectionColor={colors.ink}
             allowFontScaling={false}
             style={styles.input}
           />
@@ -82,23 +88,29 @@ export function CardField({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    gap: 12,
-  },
-  dim: { opacity: 0.4 },
-  texts: { flex: 1, minWidth: 0, gap: 2 },
-  input: {
-    ...font('semibold'),
-    fontSize: 16,
-    color: colors.textPrimary,
-    padding: 0,
-    minHeight: 22,
-  },
-  error: { color: colors.expense, marginTop: 2 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 64,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 18,
+      paddingVertical: 12,
+      gap: 12,
+    },
+    dim: { opacity: 0.4 },
+    texts: { flex: 1, minWidth: 0, gap: 2 },
+    input: {
+      ...font('semibold'),
+      fontSize: 16,
+      color: colors.textPrimary,
+      padding: 0,
+      minHeight: 22,
+    },
+    error: { color: colors.expense, marginTop: 2 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -10,7 +10,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '../primitives/Text';
-import { MAX_SCREEN_WIDTH, colors } from '../tokens';
+import { MAX_SCREEN_WIDTH } from '../tokens';
+import { useColors } from '../theme';
+import type { Colors } from '../tokens/colors';
 
 export interface FormSheetProps {
   visible: boolean;
@@ -21,6 +23,7 @@ export interface FormSheetProps {
 
 /** Hoja inferior para editar un valor (campo + botón). Sube con el teclado; tocar fuera la cierra. */
 export function FormSheet({ visible, title, onClose, children }: FormSheetProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -41,26 +44,32 @@ export function FormSheet({ visible, title, onClose, children }: FormSheetProps)
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
-  sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    width: '100%',
-    maxWidth: MAX_SCREEN_WIDTH,
-    alignSelf: 'center',
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.brand.life,
-    marginBottom: 12,
-  },
-  body: { marginTop: 16, gap: 16 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    backdrop: { flex: 1, backgroundColor: colors.backdrop },
+    sheet: {
+      backgroundColor: colors.bg,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingHorizontal: 24,
+      paddingTop: 8,
+      width: '100%',
+      maxWidth: MAX_SCREEN_WIDTH,
+      alignSelf: 'center',
+    },
+    grabber: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: colors.grabber,
+      marginBottom: 12,
+    },
+    body: { marginTop: 16, gap: 16 },
+  });
+
+function useStyles() {
+  const colors = useColors();
+  return useMemo(() => makeStyles(colors), [colors]);
+}

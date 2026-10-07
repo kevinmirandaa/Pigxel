@@ -5,13 +5,16 @@ import { useEffect } from 'react';
 
 import { AppProviders } from '@/core/providers/AppProviders';
 import { getRepositories } from '@/data';
-import { useAppFonts } from '@/design-system';
-import { selectIsAuthenticated, useSessionStore } from '@/stores';
+import { useAppFonts, useColorSchemeName, useColors } from '@/design-system';
+import { selectIsAuthenticated, usePreferencesHydrated, useSessionStore } from '@/stores';
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const fontsReady = useAppFonts();
+  const themeReady = usePreferencesHydrated();
+  const colors = useColors();
+  const scheme = useColorSchemeName();
   const status = useSessionStore((s) => s.status);
   const setSession = useSessionStore((s) => s.setSession);
   const signedIn = useSessionStore(selectIsAuthenticated);
@@ -22,7 +25,7 @@ function RootNavigator() {
     return auth.onAuthStateChange(setSession);
   }, [setSession]);
 
-  const ready = fontsReady && status !== 'loading';
+  const ready = fontsReady && themeReady && status !== 'loading';
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
@@ -31,8 +34,8 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>

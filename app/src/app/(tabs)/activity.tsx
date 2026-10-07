@@ -19,8 +19,8 @@ import {
   SelectionSheet,
   SwipeRow,
   Text,
-  colors,
   type SelectionOption,
+  useColors,
 } from '@/design-system';
 import { useCategories } from '@/features/categories';
 import { useDeleteItem } from '@/features/deletion';
@@ -48,6 +48,7 @@ const ALL = '__all__';
  * Figma solo dibuja Gastos). El botón de filtro abre la hoja de categorías (filtro local sobre la lista).
  */
 export default function ActivityScreen() {
+  const colors = useColors();
   useCurrency();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<ActivityMode>('expense');
@@ -93,7 +94,13 @@ export default function ActivityScreen() {
     <Screen
       scroll
       tabBar
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.textSecondary}
+        />
+      }
     >
       <ScreenHeader
         variant="tab"

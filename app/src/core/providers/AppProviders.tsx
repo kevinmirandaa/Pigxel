@@ -5,7 +5,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NotificationSync } from '@/features/notifications';
-import { CurrencySync } from '@/features/settings';
+import { ThemeProvider } from '@/design-system';
+import { AppearanceSync, CurrencySync } from '@/features/settings';
+import { usePreferencesStore } from '@/stores/preferences';
+
+/** Tema de la app: preferencia local (Claro / Oscuro / Sistema) + esquema del sistema. */
+function AppThemeProvider({ children }: { children: ReactNode }) {
+  const appearance = usePreferencesStore((s) => s.appearance);
+  return <ThemeProvider preference={appearance}>{children}</ThemeProvider>;
+}
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -18,11 +26,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <CurrencySync />
-          <NotificationSync />
-          {children}
-        </QueryClientProvider>
+        <AppThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <CurrencySync />
+            <AppearanceSync />
+            <NotificationSync />
+            {children}
+          </QueryClientProvider>
+        </AppThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

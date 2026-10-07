@@ -4,6 +4,7 @@ import { iconSize, iconStroke, type LucideName } from '../icons';
 import { Icon } from '../primitives/Icon';
 import { Pressable, type PressableProps } from '../primitives/Pressable';
 import { Text } from '../primitives/Text';
+import { useColors } from '../theme';
 import { layout } from '../tokens';
 import { GlassSurface } from './GlassSurface';
 
@@ -40,6 +41,7 @@ const isText = (p: GlassButtonProps): p is GlassTextButtonProps => 'label' in p;
  * iOS 26+: vidrio nativo. Resto: respaldo medido del Figma (ver GlassSurface).
  */
 export function GlassButton(props: GlassButtonProps) {
+  const colors = useColors();
   if (isText(props)) {
     const { label, width, fill, accessibilityLabel, ...rest } = props;
     return (
@@ -72,8 +74,12 @@ export function GlassButton(props: GlassButtonProps) {
         interactive
         style={[styles.center, { width: size, height: size }]}
       >
-        <Icon name={icon} size={iconSize.glass} color="#000000" strokeWidth={iconStroke.firm} />
-        {badge ? <View style={styles.badge} /> : null}
+        <Icon name={icon} size={iconSize.glass} color={colors.ink} strokeWidth={iconStroke.firm} />
+        {badge ? (
+          <View
+            style={[styles.badge, { backgroundColor: colors.badge, borderColor: colors.badgeRing }]}
+          />
+        ) : null}
       </GlassSurface>
     </Pressable>
   );
@@ -89,9 +95,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 4.5,
-    backgroundColor: '#000000',
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
   },
   center: { alignItems: 'center', justifyContent: 'center' },
   pill: {
