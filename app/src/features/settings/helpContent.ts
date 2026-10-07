@@ -29,7 +29,7 @@ export const HELP_CENTER: readonly HelpItem[] = [
   {
     question: 'Cuidar tu límite de gastos',
     answer:
-      'En Ajustes › Límite activas un monto semanal o mensual. Pigxel te avisa en Consultar cuando te acercas o lo superas, pero nunca te impide registrar un gasto.',
+      'En Ajustes › Límite activas un monto máximo por compra. Si una compra que consultes lo supera, Consultar te avisa y te muestra cuánto te quedaría; nunca te impide registrar un gasto.',
   },
   {
     question: 'Ahorrar con objetivos',

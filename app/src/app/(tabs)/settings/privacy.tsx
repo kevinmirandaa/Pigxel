@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Share, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { goBackOr } from '@/core/navigation';
 import { getRepositories } from '@/data';
@@ -18,10 +18,10 @@ import {
   SettingsRow,
   Text,
 } from '@/design-system';
-import { buildDataExport, serializeExport } from '@/features/settings';
+import { ExportSheet } from '@/features/export';
 import { useSessionStore } from '@/stores';
 
-type Sheet = 'permissions' | 'privacy' | 'terms' | null;
+type Sheet = 'permissions' | 'export' | null;
 
 const DATA_LIST = [
   'Tu perfil: nombre, usuario, correo y teléfono (si lo agregas).',
@@ -33,21 +33,7 @@ export default function PrivacyScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const download = async () => {
-    setError(null);
-    setExporting(true);
-    try {
-      const data = await buildDataExport(getRepositories());
-      await Share.share({ title: 'Mis datos de Pigxel', message: serializeExport(data) });
-    } catch {
-      setError('No pudimos preparar tus datos. Inténtalo de nuevo.');
-    } finally {
-      setExporting(false);
-    }
-  };
 
   const deleteAccount = async () => {
     setError(null);
@@ -103,9 +89,9 @@ export default function PrivacyScreen() {
             />
             <SettingsRow
               icon="download"
-              title="Descargar datos"
-              subtitle={exporting ? 'Preparando tus datos…' : 'Obtén una copia de tu información'}
-              onPress={exporting ? undefined : () => void download()}
+              title="Descargar movimientos"
+              subtitle="Obtén tus movimientos en Excel"
+              onPress={() => setSheet('export')}
             />
             <SettingsRow
               icon="trash-2"
@@ -123,12 +109,12 @@ export default function PrivacyScreen() {
             <SettingsRow
               icon="file-lock-2"
               title="Política de privacidad"
-              onPress={() => setSheet('privacy')}
+              onPress={() => router.push('/(tabs)/settings/privacy-policy')}
             />
             <SettingsRow
               icon="file-text"
               title="Términos de uso"
-              onPress={() => setSheet('terms')}
+              onPress={() => router.push('/(tabs)/settings/terms')}
             />
           </SettingsGroup>
         </View>
@@ -147,19 +133,10 @@ export default function PrivacyScreen() {
         ))}
         <Text variant="description">
           Tus datos están protegidos por usuario: solo tú puedes verlos y modificarlos. Puedes
-          descargar una copia o eliminar tu cuenta cuando quieras.
+          descargar tus movimientos o eliminar tu cuenta cuando quieras.
         </Text>
       </InfoSheet>
-      <InfoSheet
-        visible={sheet === 'privacy'}
-        title="Política de privacidad"
-        onClose={() => setSheet(null)}
-      >
-        <Text variant="description">Documento en preparación.</Text>
-      </InfoSheet>
-      <InfoSheet visible={sheet === 'terms'} title="Términos de uso" onClose={() => setSheet(null)}>
-        <Text variant="description">Documento en preparación.</Text>
-      </InfoSheet>
+      <ExportSheet visible={sheet === 'export'} onClose={() => setSheet(null)} />
     </Screen>
   );
 }

@@ -93,6 +93,14 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
 /** Pantallas añadidas después del Figma (sin captura propia): se numeran aparte de las 36 del diseño. */
 export const EXTRA_SCREENS: ScreenEntry[] = [
   s('ajustes-cuentas', 'Cuentas', '/(tabs)/settings/accounts', true, 'v1.1.0 · sin captura'),
+  s(
+    'ajustes-politica',
+    'Política de privacidad',
+    '/(tabs)/settings/privacy-policy',
+    true,
+    'v1.4.0 · sin captura',
+  ),
+  s('ajustes-terminos', 'Términos de uso', '/(tabs)/settings/terms', true, 'v1.4.0 · sin captura'),
 ];
 
 /** Todas las rutas navegables del índice: las del Figma + las añadidas. */

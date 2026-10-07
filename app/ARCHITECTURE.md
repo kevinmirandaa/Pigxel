@@ -193,3 +193,8 @@ Reanimated 4 + Gesture Handler, sin dependencias nuevas; con "reducir movimiento
 - Avisos locales con `expo-notifications` (sin push remoto): suscripciones a las 9:00 del día de cobro y umbrales de objetivos (50/75/90/100 %, una sola vez por umbral). Solo existen las preferencias Suscripciones, Objetivos y Correo.
 - Bandeja derivada de los datos (`features/notifications/inbox.ts`); registro local por usuario de umbrales avisados/vistos en AsyncStorage.
 - `subscriptions.markPaid` (avanza la próxima fecha según el plan) y `goals.contribute` (abono manual con tope en la meta) en la interfaz de repositorios, mock y Supabase. Detalle en `docs/cambios-v1.3.0.md`.
+
+## v1.4.0 · legal y exportación
+
+- Política de privacidad y Términos de uso: pantallas de solo lectura alimentadas por `features/settings/legalContent.ts` (borradores; ver `docs/legal-pendiente.md`).
+- "Descargar movimientos": `features/export/` (periodos, filas, resumen, escritor xlsx con `fflate`, guardado con `expo-file-system` y `expo-sharing`). `transactions.list()` pagina para no truncar. Detalle en `docs/cambios-v1.4.0.md`.

@@ -1473,9 +1473,9 @@ describe('lote 7.5 · ajustes de la app', () => {
   it('mock: deleteAccount cierra sesión sin fallar', async () => {
     await createMockRepositories().settings.deleteAccount();
   });
-  it('cierre del frontend: 35 pantallas, todas listas, con archivo y sin stubs', () => {
+  it('cierre del frontend: 37 pantallas, todas listas, con archivo y sin stubs', () => {
     const all = ROUTED_SCREENS;
-    assert.equal(all.length, 35);
+    assert.equal(all.length, 37);
     const root = join(__dirname, '../src/app');
     for (const s of all) {
       assert.ok(IMPLEMENTED_SCREENS.has(s.key), `${s.key} no está marcada como lista`);
@@ -1490,7 +1490,7 @@ describe('lote 7.5 · ajustes de la app', () => {
         `${s.href} sigue siendo stub`,
       );
     }
-    assert.equal(IMPLEMENTED_SCREENS.size, 35);
+    assert.equal(IMPLEMENTED_SCREENS.size, 37);
   });
 });
 
@@ -1527,7 +1527,7 @@ describe('v1.0.1', () => {
       assert.match(src, new RegExp(`/add/${f}'`));
     for (const f of ['accounts-list', 'categories-list', 'subscriptions-list', 'goals-list'])
       assert.ok(!existsSync(join(__dirname, `../src/app/add/${f}.tsx`)), f);
-    assert.equal(EXTRA_SCREENS.length, 1);
+    assert.equal(EXTRA_SCREENS.length, 3);
     assert.ok(existsSync(join(__dirname, '../src/app/(tabs)/settings/accounts.tsx')));
   });
   it('ningún archivo de add/ ni de core/forms navega a Ajustes', () => {
@@ -1825,5 +1825,207 @@ describe('v1.3.0 · bandeja y avisos', () => {
     });
     assert.equal(withThreshold({ a: 90 }, 'a', 50).a, 90);
     assert.equal(withThreshold({ a: 50 }, 'a', 75).a, 75);
+  });
+});
+
+// ───────── v1.4.0 · legal y descarga de movimientos ─────────
+import { strFromU8, unzipSync } from 'fflate';
+import {
+  exportFileName,
+  inRange,
+  periodLabel,
+  periodRange as exportRange,
+} from '../src/features/export/period';
+import {
+  MOVEMENT_HEADERS,
+  buildMovementsRows,
+  buildSummary,
+  filterByPeriod,
+} from '../src/features/export/rows';
+import { buildXlsx } from '../src/features/export/xlsx';
+import { PRIVACY_POLICY, TERMS_OF_USE, withContact } from '../src/features/settings/legalContent';
+
+describe('v1.4.0 · periodos de descarga', () => {
+  const now = new Date(2026, 9, 6, 15, 30); // 6 oct 2026
+  const ymd = (d: Date | null) =>
+    d ? `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` : null;
+
+  it('último mes = últimos 30 días contando hoy', () => {
+    const r = exportRange('month', now);
+    assert.equal(ymd(r.start), '2026-9-7');
+    assert.equal(ymd(r.end), '2026-10-7');
+  });
+  it('último mes cruza fin de año y bisiesto', () => {
+    assert.equal(ymd(exportRange('month', new Date(2027, 0, 10)).start), '2026-12-12');
+    assert.equal(ymd(exportRange('month', new Date(2028, 2, 1)).start), '2028-2-1');
+  });
+  it('3 meses con ajuste a fin de mes', () => {
+    assert.equal(ymd(exportRange('quarter', now).start), '2026-7-6');
+    assert.equal(ymd(exportRange('quarter', new Date(2026, 4, 31)).start), '2026-2-28');
+    assert.equal(ymd(exportRange('quarter', new Date(2026, 1, 1)).start), '2025-11-1');
+  });
+  it('este año = desde el 1 de enero; todo = sin inicio', () => {
+    assert.equal(ymd(exportRange('year', now).start), '2026-1-1');
+    assert.equal(ymd(exportRange('year', new Date(2027, 0, 1)).start), '2027-1-1');
+    assert.equal(exportRange('all', now).start, null);
+  });
+  it('bordes: incluye hoy entero y excluye mañana y el día anterior al inicio', () => {
+    const r = exportRange('month', now);
+    assert.equal(inRange(new Date(2026, 9, 6, 23, 59).toISOString(), r), true);
+    assert.equal(inRange(new Date(2026, 9, 7, 0, 0).toISOString(), r), false);
+    assert.equal(inRange(new Date(2026, 8, 7, 0, 0).toISOString(), r), true);
+    assert.equal(inRange(new Date(2026, 8, 6, 23, 59).toISOString(), r), false);
+  });
+  it('nombre de archivo y etiqueta', () => {
+    assert.equal(exportFileName(now), 'Pigxel-movimientos-2026-10-06.xlsx');
+    assert.equal(periodLabel('month', now), '7 sep 2026 – 6 oct 2026');
+    assert.equal(periodLabel('all', now), 'Todos los movimientos hasta 6 oct 2026');
+  });
+});
+
+describe('v1.4.0 · Excel de movimientos', () => {
+  const now = new Date(2026, 9, 6, 15, 30);
+  const accounts = [
+    { id: 'a1', name: 'BCR', icon: '🏦', description: null, initialAmount: 0, balance: 0 },
+  ];
+  const categories = [{ id: 'c1', name: 'Compras & más', icon: '🛒' }];
+  const tx = (over: object) => ({
+    id: 'secret-id',
+    type: 'expense' as const,
+    title: 'Café <b>',
+    amount: 1500,
+    accountId: 'a1',
+    categoryId: 'c1',
+    categoryLabel: 'Compras',
+    icon: '☕',
+    occurredAt: new Date(2026, 9, 5, 8, 24).toISOString(),
+    ...over,
+  });
+  const list = [
+    tx({}),
+    tx({
+      id: 'x2',
+      type: 'income',
+      title: 'Sueldo',
+      amount: 20000,
+      categoryId: null,
+      occurredAt: new Date(2026, 9, 6, 9, 0).toISOString(),
+    }),
+    tx({ id: 'x3', title: 'Viejo', occurredAt: new Date(2026, 5, 1).toISOString() }),
+  ] as never[];
+
+  it('filas: más reciente primero, monto con signo, sin ids', () => {
+    const inPeriod = filterByPeriod(list, 'month', now);
+    assert.equal(inPeriod.length, 2);
+    const rows = buildMovementsRows(inPeriod, accounts as never, categories as never, 'CRC');
+    assert.deepEqual(rows[0], [
+      '2026-10-06 09:00',
+      'Ingreso',
+      'Sueldo',
+      'Sin categoría',
+      'BCR',
+      20000,
+      'CRC',
+    ]);
+    assert.deepEqual(rows[1], [
+      '2026-10-05 08:24',
+      'Gasto',
+      'Café <b>',
+      'Compras & más',
+      'BCR',
+      -1500,
+      'CRC',
+    ]);
+    assert.ok(!JSON.stringify(rows).includes('secret-id'));
+    assert.equal(MOVEMENT_HEADERS.length, 7);
+  });
+  it('periodo "Todo" incluye lo antiguo', () => {
+    assert.equal(filterByPeriod(list, 'all', now).length, 3);
+    assert.equal(filterByPeriod(list, 'year', now).length, 3);
+    assert.equal(
+      filterByPeriod(list, 'quarter', now).length,
+      2,
+      'Viejo (1 jun) queda fuera de 3 meses',
+    );
+  });
+  it('resumen: ingresos, gastos y balance', () => {
+    const s = buildSummary(filterByPeriod(list, 'month', now), 'month', now);
+    assert.equal(s.income, 20000);
+    assert.equal(s.expense, 1500);
+    assert.equal(s.balance, 18500);
+    assert.equal(s.count, 2);
+  });
+  it('xlsx: firma zip PK, dos hojas, encabezado en negrita, panel congelado, texto escapado', () => {
+    const inPeriod = filterByPeriod(list, 'month', now);
+    const rows = buildMovementsRows(inPeriod, accounts as never, categories as never, 'CRC');
+    const bytes = buildXlsx(rows, buildSummary(inPeriod, 'month', now));
+    assert.equal(bytes[0], 0x50);
+    assert.equal(bytes[1], 0x4b);
+    const files = unzipSync(bytes);
+    assert.deepEqual(Object.keys(files).sort(), [
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'xl/_rels/workbook.xml.rels',
+      'xl/styles.xml',
+      'xl/workbook.xml',
+      'xl/worksheets/sheet1.xml',
+      'xl/worksheets/sheet2.xml',
+    ]);
+    const wb = strFromU8(files['xl/workbook.xml']!);
+    assert.match(wb, /name="Movimientos"/);
+    assert.match(wb, /name="Resumen"/);
+    const s1 = strFromU8(files['xl/worksheets/sheet1.xml']!);
+    assert.match(s1, /state="frozen"/);
+    assert.match(s1, /<c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">Fecha<\/t>/);
+    assert.match(s1, /<c r="F2" s="2"><v>20000<\/v>/);
+    assert.match(s1, /<c r="F3" s="2"><v>-1500<\/v>/);
+    assert.match(s1, /Café &lt;b&gt;/);
+    assert.match(s1, /Compras &amp; más/);
+    assert.equal((s1.match(/<row /g) ?? []).length, 3);
+    const s2 = strFromU8(files['xl/worksheets/sheet2.xml']!);
+    assert.match(s2, /Total de ingresos/);
+    assert.match(s2, /<v>18500<\/v>/);
+    assert.match(strFromU8(files['xl/styles.xml']!), /<b\/>/);
+  });
+});
+
+describe('v1.4.0 · textos legales', () => {
+  it('documentos con fecha, introducción y secciones no vacías', () => {
+    for (const doc of [PRIVACY_POLICY, TERMS_OF_USE]) {
+      assert.ok(doc.updated.length > 0 && doc.intro.length > 0);
+      assert.ok(doc.sections.length >= 8, doc.title);
+      for (const s of doc.sections) {
+        assert.ok(s.heading && s.paragraphs.length > 0 && s.paragraphs.every((p) => p.length > 20));
+      }
+    }
+  });
+  it('la política menciona lo que de verdad guarda la app y sus derechos', () => {
+    const text = JSON.stringify(PRIVACY_POLICY);
+    for (const word of [
+      'Supabase',
+      'RLS',
+      'movimientos',
+      'Eliminar cuenta',
+      'Descargar movimientos',
+      'no vende',
+    ])
+      assert.ok(text.toLowerCase().includes(word.toLowerCase()), word);
+  });
+  it('el marcador de contacto se sustituye (con y sin correo configurado)', () => {
+    const raw = JSON.stringify(TERMS_OF_USE);
+    assert.ok(raw.includes('{{contacto}}'));
+    assert.equal(
+      withContact('Escríbenos a {{contacto}}.', 'ayuda@pigxel.app'),
+      'Escríbenos a ayuda@pigxel.app.',
+    );
+    assert.match(withContact('{{contacto}}', undefined), /correo de soporte/);
+  });
+  it('las rutas legales existen y están en el índice', () => {
+    for (const f of ['privacy-policy', 'terms'])
+      assert.ok(existsSync(join(__dirname, `../src/app/(tabs)/settings/${f}.tsx`)), f);
+    const privacy = readFileSync(join(__dirname, '../src/app/(tabs)/settings/privacy.tsx'), 'utf8');
+    assert.doesNotMatch(privacy, /Documento en preparación/);
+    assert.doesNotMatch(privacy, /Descargar datos/);
+    assert.match(privacy, /Descargar movimientos/);
   });
 });

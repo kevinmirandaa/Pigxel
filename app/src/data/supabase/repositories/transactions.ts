@@ -24,8 +24,9 @@ const WRITE_ERRORS = {
 /** Sin mayúsculas ni acentos: "cafe" encuentra "Café". */
 const fold = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Tope de filas al buscar (la búsqueda por texto se filtra en el cliente, ver `list`). */
-const SEARCH_FETCH_LIMIT = 1000;
+/** Filas por página al leer movimientos y tope de páginas (50.000 filas como máximo). */
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 50;
 
 export function createTransactionRepository(client: PigxelClient): TransactionRepository {
   async function weekRows(type: TransactionType) {
@@ -43,21 +44,29 @@ export function createTransactionRepository(client: PigxelClient): TransactionRe
   return {
     async list({ type = 'all', search, limit } = {}) {
       const term = search?.trim() ?? '';
-      let query = client
-        .from('transactions')
-        .select(SELECT_WITH_CATEGORY)
-        .order('occurred_at', { ascending: false });
-      if (type !== 'all') query = query.eq('type', type);
+      // Sin tope pedido se recorren TODAS las páginas (el Excel de "Todo" no debe truncarse en 1.000 filas).
+      const wanted = limit && !term ? limit : null;
+      const rows: TransactionWithCategory[] = [];
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const from = page * PAGE_SIZE;
+        const to = wanted ? Math.min(from + PAGE_SIZE, wanted) - 1 : from + PAGE_SIZE - 1;
+        let query = client
+          .from('transactions')
+          .select(SELECT_WITH_CATEGORY)
+          .order('occurred_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to);
+        if (type !== 'all') query = query.eq('type', type);
+        const { data, error } = await query;
+        if (error) throw toFriendlyError(error);
+        const got = (data ?? []) as unknown as TransactionWithCategory[];
+        rows.push(...got);
+        if (got.length < to - from + 1 || (wanted !== null && rows.length >= wanted)) break;
+      }
+
+      let result: Transaction[] = rows.map(transactionFromRow);
       // Con texto de búsqueda se filtra por título o categoría (insensible a mayúsculas y acentos)
       // en el cliente: PostgREST no combina OR entre columnas propias y de una tabla embebida.
-      query = query.limit(term ? SEARCH_FETCH_LIMIT : (limit ?? SEARCH_FETCH_LIMIT));
-
-      const { data, error } = await query;
-      if (error) throw toFriendlyError(error);
-
-      let result: Transaction[] = ((data ?? []) as unknown as TransactionWithCategory[]).map(
-        transactionFromRow,
-      );
       if (term) {
         const needle = fold(term);
         result = result.filter((t) => fold(`${t.title} ${t.categoryLabel}`).includes(needle));

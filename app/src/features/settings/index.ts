@@ -7,3 +7,4 @@ export * from './exportData';
 export * from './helpContent';
 export * from './options';
 export * from './support';
+export * from './legalContent';
