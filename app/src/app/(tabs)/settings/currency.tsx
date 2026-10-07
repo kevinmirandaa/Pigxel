@@ -55,7 +55,7 @@ export default function CurrencyScreen() {
         </View>
         {update.error ? <InlineMessage>{update.error.message}</InlineMessage> : null}
         <Text variant="description" tone="secondary">
-          {`${current} es la moneda principal seleccionada.`}
+          {`${current} es la moneda principal seleccionada. Solo cambia el símbolo que ves: Pigxel no convierte tus montos.`}
         </Text>
       </Content>
     </Screen>

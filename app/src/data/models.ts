@@ -14,7 +14,8 @@ export type TransactionFilterType = TransactionType | 'all';
  */
 export type Emoji = string;
 
-export type CurrencyCode = 'CRC' | 'USD' | 'EUR' | 'GBP';
+/** Monedas disponibles (v1.2.0): solo Colón y Dólar. Cualquier otro valor guardado se trata como CRC. */
+export type CurrencyCode = 'CRC' | 'USD';
 export type LanguageCode = 'es' | 'en' | 'pt' | 'fr' | 'de';
 export type Appearance = 'light' | 'dark' | 'system';
 export type SubscriptionPlan = 'weekly' | 'monthly' | 'yearly';

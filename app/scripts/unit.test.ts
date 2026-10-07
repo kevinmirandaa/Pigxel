@@ -1248,7 +1248,12 @@ import {
   profileSchema,
   usernameSchema,
 } from '../src/features/settings/schemas';
-import { CURRENCIES, currencySymbol, setActiveCurrency } from '../src/lib/currency';
+import {
+  CURRENCIES,
+  currencySymbol,
+  normalizeCurrency,
+  setActiveCurrency,
+} from '../src/lib/currency';
 import { formatCurrency } from '../src/lib/formatCurrency';
 import { formatShortDate } from '../src/lib/dates';
 
@@ -1314,17 +1319,38 @@ describe('lote 7.4 · ajustes', () => {
   it('moneda por código', () => {
     assert.deepEqual(
       CURRENCIES.map((c) => c.code),
-      ['CRC', 'USD', 'EUR', 'GBP'],
+      ['CRC', 'USD'],
     );
     assert.equal(currencySymbol('USD'), '$');
     assert.equal(formatCurrency(1500), '¢1.500');
     setActiveCurrency('USD');
     assert.equal(formatCurrency(1500), '$1.500');
     assert.equal(formatCurrency(-1500, { spaced: true }), '-$ 1.500');
-    setActiveCurrency('EUR');
-    assert.equal(formatCurrency(20, { showPlus: true }), '+€20');
     setActiveCurrency('CRC');
     assert.equal(formatCurrency(1500), '¢1.500');
+  });
+  it('moneda guardada desconocida (EUR/GBP de versiones previas) se trata como CRC', () => {
+    assert.equal(normalizeCurrency('EUR'), 'CRC');
+    assert.equal(normalizeCurrency('GBP'), 'CRC');
+    assert.equal(normalizeCurrency(undefined), 'CRC');
+    assert.equal(normalizeCurrency('USD'), 'USD');
+    const s = settingsFromRow({
+      user_id: 'u',
+      currency: 'EUR',
+      language: 'es',
+      appearance: 'system',
+      limit_enabled: false,
+      limit_amount: 0,
+      limit_period: 'monthly',
+      notify_subscriptions: true,
+      notify_goals: true,
+      notify_limit: true,
+      notify_activity: false,
+      notify_news: true,
+      notify_email: true,
+      updated_at: '',
+    });
+    assert.equal(s.currency, 'CRC');
   });
   it('"Próxima fecha" en español y hora local', () => {
     assert.equal(formatShortDate(parseLocalDate('2026-10-11')), '11 oct. 2026');

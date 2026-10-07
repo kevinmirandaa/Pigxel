@@ -46,7 +46,7 @@ export function profilePatchToRow(
 
 export function settingsFromRow(row: SettingsRow): UserSettings {
   return {
-    currency: row.currency as CurrencyCode,
+    currency: row.currency === 'USD' ? 'USD' : 'CRC',
     language: row.language as LanguageCode,
     appearance: row.appearance as Appearance,
     spendingLimit: {

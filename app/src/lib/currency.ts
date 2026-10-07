@@ -7,9 +7,11 @@ import type { CurrencyCode } from '../data/models';
 export const CURRENCIES: readonly { code: CurrencyCode; name: string; symbol: string }[] = [
   { code: 'CRC', name: 'Colón costarricense', symbol: '¢' },
   { code: 'USD', name: 'Dólar estadounidense', symbol: '$' },
-  { code: 'EUR', name: 'Euro', symbol: '€' },
-  { code: 'GBP', name: 'Libra esterlina', symbol: '£' },
 ];
+
+/** Valor guardado → moneda válida (cualquier valor desconocido, p. ej. EUR/GBP de versiones previas, es CRC). */
+export const normalizeCurrency = (value: unknown): CurrencyCode =>
+  value === 'USD' ? 'USD' : 'CRC';
 
 export const currencySymbol = (code: CurrencyCode): string =>
   CURRENCIES.find((c) => c.code === code)?.symbol ?? '¢';
