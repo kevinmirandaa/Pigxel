@@ -1497,25 +1497,11 @@ describe('v1.0.1', () => {
   });
 });
 
-import { SWIPE_REVEAL, clampSwipe, swipeDecision } from '../src/lib/swipe';
 import { dropStretch, indicatorLeftAt, nearestTabIndex } from '../src/lib/tabDrag';
 import { OTP_CASCADE_MS, errorClearOrder, landingDelays } from '../src/lib/otp';
 import { deleteConfirmation } from '../src/features/deletion/messages';
 
 describe('v1.1.0 · movimiento', () => {
-  it('deslizar para eliminar: umbrales', () => {
-    const W = 330;
-    assert.equal(swipeDecision(0, 0, W), 'close');
-    assert.equal(swipeDecision(-20, -100, W), 'close');
-    assert.equal(swipeDecision(-SWIPE_REVEAL * 0.6, -100, W), 'open');
-    assert.equal(swipeDecision(-30, -800, W), 'open'); // rápido hacia la izquierda
-    assert.equal(swipeDecision(-W * 0.6, 0, W), 'delete'); // largo
-    assert.equal(swipeDecision(-(SWIPE_REVEAL * 1.3), -1500, W), 'delete'); // lanzado con fuerza
-    assert.equal(swipeDecision(-SWIPE_REVEAL * 0.3, 0, W), 'close');
-    assert.equal(clampSwipe(40, W), 0);
-    assert.equal(clampSwipe(-10, W), -10);
-    assert.equal(clampSwipe(-999, W), -W);
-  });
   it('barra de pestañas: pestaña más cercana y posición del indicador', () => {
     const STEP = 82;
     const ACTIVE = 85;

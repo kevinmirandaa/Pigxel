@@ -14,6 +14,4 @@ export const motion = {
   lensReleaseSpring: { damping: 9, stiffness: 170, mass: 0.8 },
   /** Aterrizaje de dígitos del OTP. */
   landSpring: { damping: 12, stiffness: 260, mass: 0.7 },
-  /** Retorno de las filas deslizables. */
-  swipeSpring: { damping: 20, stiffness: 260, mass: 0.7 },
 } as const;
