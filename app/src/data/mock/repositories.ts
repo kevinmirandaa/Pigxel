@@ -12,7 +12,6 @@ import type { AuthSession, TransactionType } from '../models';
 import { env } from '@/core/config/env';
 import { monthlyEquivalent } from '@/lib/planPeriod';
 import { percent } from '@/lib/utils';
-import { periodRange } from '../supabase/week';
 import * as seed from './data';
 
 const delay = <T>(value: T, ms = 120): Promise<T> =>
@@ -153,17 +152,6 @@ export function createMockRepositories(): Repositories {
     getPeriodTotal: (type: TransactionType) =>
       delay(type === 'expense' ? seed.MOCK_PERIOD_EXPENSES : seed.MOCK_PERIOD_INCOME),
     getWeeklySeries: () => delay([...seed.weeklyExpenseSeries]),
-    async getSpentInPeriod(period) {
-      const { start, end } = periodRange(period);
-      const spent = transactions
-        .filter((t) => t.type === 'expense')
-        .filter((t) => {
-          const at = new Date(t.occurredAt).getTime();
-          return at >= start.getTime() && at < end.getTime();
-        })
-        .reduce((sum, t) => sum + t.amount, 0);
-      return delay(spent);
-    },
   };
 
   const subscriptionsRepo: SubscriptionRepository = {

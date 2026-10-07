@@ -6,7 +6,6 @@ import type {
   Goal,
   Id,
   SeriesPoint,
-  SpendingPeriod,
   Subscription,
   SubscriptionPlan,
   SubscriptionStatus,
@@ -82,11 +81,6 @@ export interface TransactionRepository {
   getPeriodTotal(type: TransactionType): Promise<number>;
   /** Serie semanal (Lun–Dom) para la gráfica de Actividad. */
   getWeeklySeries(type: TransactionType): Promise<SeriesPoint[]>;
-  /**
-   * Gastos del periodo en curso (semana lunes–domingo o mes calendario, hora local) para
-   * compararlos con `settings.spendingLimit`. El límite solo informa: nunca bloquea.
-   */
-  getSpentInPeriod(period: SpendingPeriod): Promise<number>;
 }
 
 export interface SubscriptionRepository {

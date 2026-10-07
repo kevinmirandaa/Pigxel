@@ -4,7 +4,7 @@ import { FriendlyError, toFriendlyError } from '../errors';
 import { transactionFromRow, type TransactionWithCategory } from '../mappers';
 import { deleteById } from './deleteById';
 import type { PigxelClient } from '../types';
-import { buildWeeklySeries, periodRange, sumAmounts, weekRange } from '../week';
+import { buildWeeklySeries, sumAmounts, weekRange } from '../week';
 
 /** Movimiento + su categoría (clave foránea compuesta: se nombra para evitar ambigüedad). */
 const SELECT_WITH_CATEGORY =
@@ -86,18 +86,6 @@ export function createTransactionRepository(client: PigxelClient): TransactionRe
 
     async getWeeklySeries(type) {
       return buildWeeklySeries(await weekRows(type));
-    },
-
-    async getSpentInPeriod(period) {
-      const { start, end } = periodRange(period);
-      const { data, error } = await client
-        .from('transactions')
-        .select('amount, occurred_at')
-        .eq('type', 'expense')
-        .gte('occurred_at', start.toISOString())
-        .lt('occurred_at', end.toISOString());
-      if (error) throw toFriendlyError(error);
-      return sumAmounts(data ?? []);
     },
   };
 }

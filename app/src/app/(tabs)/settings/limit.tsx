@@ -64,18 +64,9 @@ export default function LimitScreen() {
       },
     );
   };
-  const period = saved?.period ?? 'weekly';
+  const period: LimitPeriod = saved?.period ?? 'monthly'; // columna intacta; ya no se muestra ni se usa
   const amountChanged =
     amountDraft !== null && parseAmountInput(amountDraft) !== (saved?.amount ?? 0);
-
-  const periodRow = (value: LimitPeriod, title: string, subtitle?: string) => (
-    <SettingsRow
-      title={title}
-      subtitle={subtitle}
-      trailing={period === value ? 'check' : 'none'}
-      onPress={() => persist({ enabled, amount: digits, period: value })}
-    />
-  );
 
   return (
     <Screen scroll tabBar avoidKeyboard>
@@ -83,8 +74,8 @@ export default function LimitScreen() {
       <Content style={styles.body}>
         <DetailIntro
           icon="gauge"
-          title="Límite de gastos"
-          description="Define un límite para recibir alertas y llevar el control de tus gastos."
+          title="Límite por compra"
+          description="Define el monto máximo que quieres gastar en una sola compra."
         />
         <SettingsGroup>
           <SettingsRow
@@ -127,16 +118,10 @@ export default function LimitScreen() {
             />
           </SettingsGroup>
         </View>
-        <View pointerEvents={enabled ? 'auto' : 'none'} style={!enabled && styles.dim}>
-          <SettingsGroup dividerInset="noIcon">
-            {periodRow('weekly', 'Semanal', 'Período del límite')}
-            {periodRow('monthly', 'Mensual')}
-          </SettingsGroup>
-        </View>
         {update.error ? <InlineMessage>{update.error.message}</InlineMessage> : null}
         <InfoNote>
-          El límite solo genera alertas en Consulta. No bloquea tus gastos ni impide registrar
-          movimientos.
+          Cuando una compra que consultes supere este monto, Consultar te avisará y te mostrará
+          cuánto te quedaría. Nunca bloquea tus gastos.
         </InfoNote>
       </Content>
     </Screen>
@@ -145,5 +130,4 @@ export default function LimitScreen() {
 
 const styles = StyleSheet.create({
   body: { marginTop: 24, gap: 16 },
-  dim: { opacity: 0.4 },
 });

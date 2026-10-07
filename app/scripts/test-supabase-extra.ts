@@ -241,23 +241,6 @@ async function main() {
     occurred_at: eightDaysAgo.toISOString(),
   });
   check('gasto de hace 8 días insertado', !oldErr, oldErr?.message ?? '');
-  const weekly = await tx.getSpentInPeriod('weekly');
-  const monthlySpent = await tx.getSpentInPeriod('monthly');
-  const sameMonth =
-    eightDaysAgo.getMonth() === today.getMonth() &&
-    eightDaysAgo.getFullYear() === today.getFullYear();
-  const expectedMonthly = 18_750 + (sameMonth ? 999 : 0);
-  check(
-    'getSpentInPeriod("weekly") = ¢18.750 (sin ingresos ni la semana pasada)',
-    weekly === 18_750,
-    `${weekly}`,
-  );
-  check(
-    `getSpentInPeriod("monthly") = ¢${expectedMonthly} (mes calendario)`,
-    monthlySpent === expectedMonthly,
-    `${monthlySpent}`,
-  );
-
   // Resumen de inicio
   const summary = await getHomeSummary(A.repos);
   const expectedBalance = 100_000 - 18_000 - 750 - 999 + 5_000; // 85.251
@@ -284,35 +267,27 @@ async function main() {
   });
   const ctx = await getConsultContext(A.repos);
   check(
-    'getConsultContext: saldo real, límite y gasto del periodo',
-    ctx.balance === expectedBalance &&
-      ctx.limit.amount === 50_000 &&
-      ctx.spentInPeriod === expectedMonthly,
+    'getConsultContext: saldo real y límite por compra',
+    ctx.balance === expectedBalance && ctx.limit.amount === 50_000,
     JSON.stringify(ctx),
   );
   const ask = (amount: number) =>
-    computeConsult({
-      balance: ctx.balance,
-      amount,
-      limit: ctx.limit,
-      spentInPeriod: ctx.spentInPeriod,
-    });
+    computeConsult({ balance: ctx.balance, amount, limit: ctx.limit });
   const c1 = ask(30_000);
   check(
     `Consultar ¢30.000 → quedan ¢${expectedBalance - 30_000}`,
     c1.remaining === expectedBalance - 30_000 && c1.canAfford,
     JSON.stringify(c1),
   );
+  check('límite ¢50.000: ¢30.000 no avisa', !c1.exceeds && c1.over === 0, JSON.stringify(c1));
   check(
-    'límite cerca (> 80 %) con ¢30.000',
-    c1.limitStatus === 'near',
-    `${c1.limitStatus}, quedarían ${c1.remainingAfterLimit} del límite`,
+    'límite ¢50.000: ¢40.000 no avisa; ¢50.000 (igual) no avisa; ¢60.000 avisa por ¢10.000',
+    !ask(40_000).exceeds &&
+      !ask(50_000).exceeds &&
+      ask(60_000).exceeds &&
+      ask(60_000).over === 10_000,
   );
-  check(
-    'límite superado con ¢40.000 (informa, no bloquea)',
-    ask(40_000).limitStatus === 'exceeded' && ask(40_000).canAfford,
-  );
-  check('límite ok con ¢5.000', ask(5_000).limitStatus === 'ok');
+  check('con aviso nada se bloquea (alcanza el saldo)', ask(60_000).canAfford);
   check(
     'monto = saldo → quedan 0 y se puede',
     ask(expectedBalance).remaining === 0 && ask(expectedBalance).canAfford,
@@ -326,13 +301,8 @@ async function main() {
   });
   const off = await getConsultContext(A.repos);
   check(
-    'límite apagado → "off"',
-    computeConsult({
-      balance: off.balance,
-      amount: 99_999,
-      limit: off.limit,
-      spentInPeriod: off.spentInPeriod,
-    }).limitStatus === 'off',
+    'límite apagado → nunca avisa',
+    !computeConsult({ balance: off.balance, amount: 99_999, limit: off.limit }).exceeds,
   );
   await A.repos.auth.signOut();
 
@@ -445,7 +415,6 @@ async function main() {
     balance: bTotal,
     amount: 700_000,
     limit: bSettings.spendingLimit,
-    spentInPeriod: await B.repos.transactions.getSpentInPeriod('monthly'),
   });
   check(
     'Consultar ¢700.000 con el saldo real → quedan ¢-1.850 (no alcanza)',
@@ -493,9 +462,9 @@ async function main() {
       cSummary.totalBalance === 0,
   );
   check(
-    'C: costo mensual y gasto del periodo en 0',
+    'C: costo mensual y total de la semana en 0',
     (await C.repos.subscriptions.getMonthlyCost()) === 0 &&
-      (await C.repos.transactions.getSpentInPeriod('monthly')) === 0,
+      (await C.repos.transactions.getPeriodTotal('expense')) === 0,
   );
   const { data: leakGoals } = await C.client.from('goals').select('*').eq('id', bGoals[0]!.id);
   const { data: leakSubs } = await C.client

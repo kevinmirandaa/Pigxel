@@ -16,7 +16,7 @@ import {
   font,
   layout,
 } from '@/design-system';
-import { computeConsult, limitLine, useConsultContext } from '@/features/consult';
+import { computeConsult, limitNotice, useConsultContext } from '@/features/consult';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { formatAmountInput, parseAmountInput, sanitizeAmountDigits } from '@/lib/amountInput';
 
@@ -36,11 +36,8 @@ export default function ConsultScreen() {
     balance,
     amount,
     limit: context.data?.limit,
-    spentInPeriod: context.data?.spentInPeriod,
   });
-  const line = context.data
-    ? limitLine(result, context.data.limit, context.data.spentInPeriod, amount)
-    : null;
+  const notice = context.data ? limitNotice(result, context.data.limit.amount) : null;
   const negative = result.remaining < 0;
 
   return (
@@ -84,10 +81,15 @@ export default function ConsultScreen() {
                 label={`Te quedarán ${formatCurrency(result.remaining)}`}
               />
             </View>
-            {line ? (
-              <Text variant="caption" tone="secondary" style={styles.limit}>
-                {line}
-              </Text>
+            {notice ? (
+              <View style={styles.notice} accessible accessibilityRole="alert">
+                <Text variant="rowLabel" style={styles.noticeTitle}>
+                  {notice.title}
+                </Text>
+                <Text variant="caption" style={styles.noticeDetail}>
+                  {notice.detail}
+                </Text>
+              </View>
             ) : null}
           </View>
         )}
@@ -165,7 +167,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   pillText: { textAlign: 'center' },
-  limit: { textAlign: 'center', marginTop: 4 },
+  notice: { alignItems: 'center', gap: 2, marginTop: 4 },
+  noticeTitle: { color: colors.expense, textAlign: 'center' },
+  noticeDetail: { color: colors.expense, textAlign: 'center' },
   loading: { marginTop: 32 },
   action: { marginTop: 48 },
 });

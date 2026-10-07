@@ -5,7 +5,6 @@ import type {
   Account,
   Appearance,
   Category,
-  CurrencyCode,
   Goal,
   LanguageCode,
   LimitPeriod,

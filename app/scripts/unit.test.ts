@@ -39,7 +39,8 @@ import {
 import { createRepositoriesFromClient } from '../src/data/supabase/factory';
 import { goalFromRow, subscriptionFromRow } from '../src/data/supabase/mappers';
 import { getHomeSummary } from '../src/features/accounts/homeSummary';
-import { computeConsult } from '../src/features/consult/calc';
+import { computeConsult, limitStatus } from '../src/features/consult/calc';
+import { limitNotice } from '../src/features/consult/limitText';
 import { getConsultContext } from '../src/features/consult/context';
 import {
   addPlanPeriod,
@@ -419,15 +420,14 @@ describe('rangos de periodo', () => {
   });
 });
 
-describe('computeConsult', () => {
-  const limit = { enabled: true, amount: 300_000, period: 'monthly' as const };
+describe('computeConsult y limitStatus (límite por compra)', () => {
+  const limit = { enabled: true, amount: 10_000, period: 'monthly' as const };
 
   it('saldo ¢830.000 − ¢700.000 = ¢130.000', () => {
     const r = computeConsult({ balance: 830_000, amount: 700_000 });
     assert.equal(r.remaining, 130_000);
     assert.equal(r.canAfford, true);
-    assert.equal(r.limitStatus, 'off');
-    assert.equal(r.remainingAfterLimit, undefined);
+    assert.equal(r.exceeds, false);
   });
   it('monto mayor que el saldo → negativo y no alcanza (pero no se bloquea nada)', () => {
     const r = computeConsult({ balance: 830_000, amount: 900_000 });
@@ -439,39 +439,35 @@ describe('computeConsult', () => {
     assert.equal(r.remaining, 0);
     assert.equal(r.canAfford, true);
   });
-  it('límite apagado → off aunque se pase', () => {
-    const r = computeConsult({
-      balance: 10_000_000,
-      amount: 999_999,
-      limit: { ...limit, enabled: false },
-      spentInPeriod: 500_000,
-    });
-    assert.equal(r.limitStatus, 'off');
+  it('limitStatus: menor, IGUAL y mayor al límite', () => {
+    assert.deepEqual(limitStatus(9_999, limit), { exceeds: false, over: 0 });
+    assert.deepEqual(limitStatus(10_000, limit), { exceeds: false, over: 0 });
+    assert.deepEqual(limitStatus(10_001, limit), { exceeds: true, over: 1 });
+    assert.deepEqual(limitStatus(25_000, limit), { exceeds: true, over: 15_000 });
   });
-  it('límite activo: ok / near / exceeded con sus umbrales (80 % y 100 %)', () => {
-    const at = (spent: number, amount: number) =>
-      computeConsult({ balance: 1_000_000, amount, limit, spentInPeriod: spent });
-    assert.equal(at(0, 100_000).limitStatus, 'ok');
-    assert.equal(at(100_000, 140_000).limitStatus, 'ok'); // 240.000 = 80 % exacto: aún ok
-    assert.equal(at(100_000, 140_001).limitStatus, 'near'); // 240.001
-    assert.equal(at(100_000, 200_000).limitStatus, 'near'); // 300.000 = 100 % exacto: no "supera" → near
-    assert.equal(at(100_000, 200_001).limitStatus, 'exceeded'); // 300.001
+  it('limitStatus: límite apagado, en 0 o ausente nunca avisa', () => {
+    assert.equal(limitStatus(999_999, { ...limit, enabled: false }).exceeds, false);
+    assert.equal(limitStatus(999_999, { ...limit, amount: 0 }).exceeds, false);
+    assert.equal(limitStatus(999_999, null).exceeds, false);
+    assert.equal(limitStatus(999_999, undefined).exceeds, false);
   });
-  it('remainingAfterLimit = límite − (gastado + monto), puede ser negativo', () => {
-    const r = computeConsult({ balance: 500_000, amount: 50_000, limit, spentInPeriod: 280_000 });
-    assert.equal(r.remainingAfterLimit, -30_000);
-    assert.equal(r.limitStatus, 'exceeded');
-    assert.equal(r.canAfford, true, 'el límite nunca bloquea');
+  it('con aviso el límite nunca bloquea y el cálculo sigue', () => {
+    const r = computeConsult({ balance: 500_000, amount: 50_000, limit });
+    assert.equal(r.exceeds, true);
+    assert.equal(r.over, 40_000);
+    assert.equal(r.canAfford, true);
+    assert.equal(r.remaining, 450_000);
   });
   it('entradas no numéricas no rompen el cálculo', () => {
-    const r = computeConsult({
-      balance: 1_000,
-      amount: Number.NaN,
-      limit,
-      spentInPeriod: Number.NaN,
-    });
+    const r = computeConsult({ balance: 1_000, amount: Number.NaN, limit });
     assert.equal(r.remaining, 1_000);
-    assert.equal(r.limitStatus, 'ok');
+    assert.equal(r.exceeds, false);
+  });
+  it('limitNotice: textos del aviso (y null si no supera)', () => {
+    assert.equal(limitNotice(limitStatus(5_000, limit), 10_000), null);
+    const n = limitNotice(limitStatus(14_500, limit), 10_000);
+    assert.equal(n?.title, 'Esta compra supera tu límite de ¢10.000');
+    assert.equal(n?.detail, '¢4.500 por encima');
   });
 });
 
@@ -484,7 +480,6 @@ describe('getHomeSummary y getConsultContext (repositorios falsos)', () => {
     transactions: {
       list: async (f?: { limit?: number }) =>
         Array.from({ length: f?.limit ?? 0 }, (_, i) => ({ id: `t${i}` })),
-      getSpentInPeriod: async (p: string) => (p === 'monthly' ? 44_850 : 18_750),
     },
     subscriptions: { list: async () => [{ id: 's' }] },
     goals: { list: async () => [{ id: 'g1' }, { id: 'g2' }] },
@@ -503,11 +498,10 @@ describe('getHomeSummary y getConsultContext (repositorios falsos)', () => {
     assert.equal(s.subscriptions.length, 1);
     assert.equal(s.goals.length, 2);
   });
-  it('getConsultContext trae saldo, límite y gasto del periodo del límite', async () => {
+  it('getConsultContext trae saldo y límite por compra', async () => {
     const c = await getConsultContext(fake);
     assert.equal(c.balance, 698_150);
     assert.equal(c.limit.amount, 300_000);
-    assert.equal(c.spentInPeriod, 44_850);
   });
 });
 
@@ -527,7 +521,7 @@ describe('createRepositoriesFromClient', () => {
       auth: ['getSession', 'signUp', 'signIn', 'signOut', 'changePassword', 'onAuthStateChange'],
       accounts: ['list', 'create', 'getTotalBalance'],
       categories: ['list', 'create'],
-      transactions: ['list', 'create', 'getPeriodTotal', 'getWeeklySeries', 'getSpentInPeriod'],
+      transactions: ['list', 'create', 'delete', 'getPeriodTotal', 'getWeeklySeries'],
       subscriptions: ['list', 'create', 'getMonthlyCost'],
       goals: ['list', 'create'],
       settings: ['getProfile', 'updateProfile', 'getSettings', 'updateSettings'],
@@ -1123,7 +1117,6 @@ import {
   categoryIdFromChoice,
   resolveAccountId,
 } from '../src/features/transactions/form';
-import { limitLine } from '../src/features/consult/limitText';
 
 describe('lote 7.3 · entrada de montos', () => {
   it('separador de miles en vivo, solo dígitos y tope', () => {
@@ -1225,19 +1218,14 @@ describe('lote 7.3 · Consultar', () => {
     assert.equal(computeConsult({ balance: 1000, amount: 1000 }).remaining, 0);
     assert.equal(computeConsult({ balance: 1000, amount: 1500 }).remaining, -500);
   });
-  it('línea de límite: apagado, ok, cerca, superado', () => {
-    const line = (l: typeof limit | null, spent: number, amount: number) =>
-      limitLine(
-        computeConsult({ balance: 1_000_000, amount, limit: l, spentInPeriod: spent }),
-        l,
-        spent,
-        amount,
-      );
-    assert.equal(line(null, 0, 50_000), null);
-    assert.equal(line({ ...limit, enabled: false }, 0, 50_000), null);
-    assert.equal(line(limit, 0, 50_000), null);
-    assert.equal(line(limit, 35_000, 50_000), 'Con esto usarías el 85 % de tu límite mensual');
-    assert.equal(line(limit, 80_000, 50_000), 'Superarías tu límite mensual en ¢30.000');
+  it('aviso de límite por compra: apagado, menor, igual y mayor', () => {
+    const notice = (l: typeof limit | null, amount: number) =>
+      limitNotice(limitStatus(amount, l), l?.amount ?? 0);
+    assert.equal(notice(null, 50_000), null);
+    assert.equal(notice({ ...limit, enabled: false }, 500_000), null);
+    assert.equal(notice(limit, 99_999), null);
+    assert.equal(notice(limit, 100_000), null);
+    assert.equal(notice(limit, 130_000)?.detail, '¢30.000 por encima');
   });
 });
 

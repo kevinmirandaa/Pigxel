@@ -9,55 +9,47 @@ export function computeRemaining(balance: number, amount: number): number {
   return balance - amount;
 }
 
-export type LimitStatus = 'off' | 'ok' | 'near' | 'exceeded';
+export interface LimitStatus {
+  /** La compra supera el límite (estrictamente: igual al límite NO avisa). */
+  exceeds: boolean;
+  /** Cuánto se pasa del límite (0 si no lo supera). */
+  over: number;
+}
+
+const safe = (n: number | undefined): number => (Number.isFinite(n) ? (n as number) : 0);
+
+/**
+ * El límite es un TOPE POR COMPRA (v1.2.0): avisa cuando el monto consultado lo supera. Apagado, con monto 0 o
+ * sin límite nunca avisa. Informa; nunca bloquea.
+ */
+export function limitStatus(
+  amount: number,
+  limit: Pick<SpendingLimit, 'enabled' | 'amount'> | null | undefined,
+): LimitStatus {
+  const purchase = Math.max(0, safe(amount));
+  if (!limit || !limit.enabled || !(limit.amount > 0)) return { exceeds: false, over: 0 };
+  const over = purchase - limit.amount;
+  return over > 0 ? { exceeds: true, over } : { exceeds: false, over: 0 };
+}
 
 export interface ConsultCalcInput {
   /** Saldo total actual (suma de las cuentas). */
   balance: number;
   /** Monto de la compra que se consulta. */
   amount: number;
-  /** Límite de gastos de Ajustes (opcional). */
+  /** Límite por compra de Ajustes (opcional). */
   limit?: SpendingLimit | null;
-  /** Lo gastado en el periodo del límite (`transactions.getSpentInPeriod`). */
-  spentInPeriod?: number;
 }
 
-export interface ConsultResult {
+export interface ConsultResult extends LimitStatus {
   /** Saldo − monto (puede ser negativo). */
   remaining: number;
   /** `remaining >= 0`. Informativo: nada se bloquea. */
   canAfford: boolean;
-  /** Lo que quedaría del límite tras la compra (puede ser negativo). Solo con límite activo. */
-  remainingAfterLimit?: number;
-  /** off = sin límite activo · ok · near (> 80 %) · exceeded (> 100 %). */
-  limitStatus: LimitStatus;
 }
 
-/** Umbral de aviso: gasto del periodo + compra por encima del 80 % del límite. */
-export const LIMIT_NEAR_RATIO = 0.8;
-
-const safe = (n: number | undefined): number => (Number.isFinite(n) ? (n as number) : 0);
-
-export function computeConsult({
-  balance,
-  amount,
-  limit,
-  spentInPeriod = 0,
-}: ConsultCalcInput): ConsultResult {
+export function computeConsult({ balance, amount, limit }: ConsultCalcInput): ConsultResult {
   const purchase = Math.max(0, safe(amount));
   const remaining = computeRemaining(safe(balance), purchase);
-  const base = { remaining, canAfford: remaining >= 0 };
-
-  if (!limit || !limit.enabled || !(limit.amount > 0)) {
-    return { ...base, limitStatus: 'off' };
-  }
-
-  const projected = Math.max(0, safe(spentInPeriod)) + purchase;
-  const limitStatus: LimitStatus =
-    projected > limit.amount
-      ? 'exceeded'
-      : projected > limit.amount * LIMIT_NEAR_RATIO
-        ? 'near'
-        : 'ok';
-  return { ...base, remainingAfterLimit: limit.amount - projected, limitStatus };
+  return { remaining, canAfford: remaining >= 0, ...limitStatus(purchase, limit) };
 }
