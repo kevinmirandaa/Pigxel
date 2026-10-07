@@ -130,7 +130,7 @@ function ReadOnlyPill({ value, color, label }: { value: string; color?: string; 
 const H = layout.field.height;
 
 const styles = StyleSheet.create({
-  body: { marginTop: 28 },
+  body: { marginTop: 24 },
   input: {
     height: H,
     borderRadius: H / 2,

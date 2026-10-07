@@ -17,11 +17,13 @@ import {
   SectionTitle,
   Segmented,
   SelectionSheet,
+  SwipeRow,
   Text,
   colors,
   type SelectionOption,
 } from '@/design-system';
 import { useCategories } from '@/features/categories';
+import { useDeleteItem } from '@/features/deletion';
 import {
   ACTIVITY_MODES,
   MODE_CAPTION,
@@ -59,6 +61,7 @@ export default function ActivityScreen() {
   const weekly = useWeeklyActivity(mode);
   const list = useTransactionList(mode, debounced);
   const categories = useCategories();
+  const delTransaction = useDeleteItem('transaction');
 
   const groups = useMemo(
     () => groupTransactionsByDay(filterByCategory(list.data ?? [], categoryId)),
@@ -163,14 +166,20 @@ export default function ActivityScreen() {
                 <SectionTitle size="small">{group.label}</SectionTitle>
                 <View style={styles.rows}>
                   {group.items.map((t) => (
-                    <ListRow
+                    <SwipeRow
                       key={t.id}
-                      emoji={t.icon}
-                      title={t.title}
-                      subtitle={transactionSubtitle(t)}
-                      trailing={formatCurrency(signedAmount(t), { showPlus: true })}
-                      trailingTone={t.type === 'income' ? 'income' : 'expense'}
-                    />
+                      accessibilityLabel={`Movimiento ${t.title}`}
+                      confirm={() => delTransaction.confirm(t.id, t.title)}
+                      onDelete={() => delTransaction.remove(t.id)}
+                    >
+                      <ListRow
+                        emoji={t.icon}
+                        title={t.title}
+                        subtitle={transactionSubtitle(t)}
+                        trailing={formatCurrency(signedAmount(t), { showPlus: true })}
+                        trailingTone={t.type === 'income' ? 'income' : 'expense'}
+                      />
+                    </SwipeRow>
                   ))}
                 </View>
               </View>

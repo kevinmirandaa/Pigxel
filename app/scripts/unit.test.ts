@@ -679,13 +679,13 @@ describe('tokens ↔ muestreo del Figma (docs/measurements.json)', () => {
 describe('modelo de ancho responsivo (metrics)', () => {
   const WIDTHS = [360, 375, 390, 402, 430, 768];
 
-  it('contenido = columna − 2 × margen (20); la columna nunca pasa de 440', () => {
-    assert.equal(metrics.contentWidth(360), 320);
-    assert.equal(metrics.contentWidth(375), 335);
-    assert.equal(metrics.contentWidth(390), 350);
-    assert.equal(metrics.contentWidth(402), 362, 'a 402 pt: 402 − 2 × 20');
-    assert.equal(metrics.contentWidth(430), 390);
-    assert.equal(metrics.contentWidth(768), 400, 'iPad: columna de 440 centrada');
+  it('contenido = columna − 2 × margen (36); la columna nunca pasa de 440', () => {
+    assert.equal(metrics.contentWidth(360), 288);
+    assert.equal(metrics.contentWidth(375), 303);
+    assert.equal(metrics.contentWidth(390), 318);
+    assert.equal(metrics.contentWidth(402), 330, 'a 402 pt coincide con el ancho del Figma');
+    assert.equal(metrics.contentWidth(430), 358);
+    assert.equal(metrics.contentWidth(768), 368, 'iPad: columna de 440 centrada');
   });
   it('nunca hay desborde: contenido + 2 márgenes ≤ ancho de pantalla en todos los anchos', () => {
     for (const w of WIDTHS) {
@@ -726,10 +726,10 @@ describe('modelo de ancho responsivo (metrics)', () => {
       assert.ok(metrics.rowTextWidth(metrics.contentWidth(w)) > 100, `w=${w}`);
   });
   it('overflow(): 0 cuando el elemento ocupa exactamente el contenido; negativo si se desborda', () => {
-    assert.equal(metrics.overflow(402, 362), 0);
+    assert.equal(metrics.overflow(402, 330), 0);
     assert.ok(
-      metrics.overflow(360, 362) < 0,
-      'un ancho fijo de 362 SÍ se desborda a 360 (el problema original)',
+      metrics.overflow(360, 330) < 0,
+      'un ancho fijo de 330 SÍ se desborda a 360 (el problema original)',
     );
     assert.equal(metrics.overflow(390, metrics.contentWidth(390)), 0);
   });
@@ -983,9 +983,9 @@ describe('cuenta regresiva del reenvío', () => {
 
 describe('índice de pantallas (herramienta de revisión)', () => {
   const root = join(__dirname, '..');
-  it('tiene las 36 pantallas del Figma, sin repetir, cada una con su captura', () => {
-    assert.equal(ALL_SCREENS.length, 36);
-    assert.equal(new Set(ALL_SCREENS.map((x) => x.key)).size, 36);
+  it('tiene las 34 pantallas del Figma que siguen vigentes, sin repetir, cada una con su captura', () => {
+    assert.equal(ALL_SCREENS.length, 34);
+    assert.equal(new Set(ALL_SCREENS.map((x) => x.key)).size, 34);
     for (const { key } of ALL_SCREENS)
       assert.ok(existsSync(join(root, '../design-spec/app-screens', `${key}.png`)), key);
   });
@@ -1005,7 +1005,7 @@ describe('índice de pantallas (herramienta de revisión)', () => {
     for (const k of IMPLEMENTED_SCREENS) assert.ok(keys.has(k), k);
     assert.equal(
       SCREEN_GROUPS.reduce((n, g) => n + g.screens.length, 0),
-      36,
+      34,
     );
   });
 });
@@ -1429,9 +1429,9 @@ describe('lote 7.5 · ajustes de la app', () => {
   it('mock: deleteAccount cierra sesión sin fallar', async () => {
     await createMockRepositories().settings.deleteAccount();
   });
-  it('cierre del frontend: 38 pantallas, todas listas, con archivo y sin stubs', () => {
+  it('cierre del frontend: 35 pantallas, todas listas, con archivo y sin stubs', () => {
     const all = ROUTED_SCREENS;
-    assert.equal(all.length, 38);
+    assert.equal(all.length, 35);
     const root = join(__dirname, '../src/app');
     for (const s of all) {
       assert.ok(IMPLEMENTED_SCREENS.has(s.key), `${s.key} no está marcada como lista`);
@@ -1446,7 +1446,7 @@ describe('lote 7.5 · ajustes de la app', () => {
         `${s.href} sigue siendo stub`,
       );
     }
-    assert.equal(IMPLEMENTED_SCREENS.size, 38);
+    assert.equal(IMPLEMENTED_SCREENS.size, 35);
   });
 });
 
@@ -1475,15 +1475,16 @@ describe('v1.0.1', () => {
       }
     }
   });
-  it('el menú Agregar no apunta a Ajustes y las listas nuevas existen', () => {
+  it('el menú Agregar solo crea: abre formularios, sin listas ni enlaces a Ajustes', () => {
     const src = readFileSync(join(__dirname, '../src/app/add/index.tsx'), 'utf8');
     assert.doesNotMatch(src, /\/\(tabs\)\/settings/);
-    assert.match(src, /\/add\/subscriptions-list/);
-    assert.match(src, /\/add\/goals-list/);
-    for (const f of ['subscriptions-list', 'goals-list']) {
-      assert.ok(existsSync(join(__dirname, `../src/app/add/${f}.tsx`)), f);
-    }
-    assert.equal(EXTRA_SCREENS.length, 2);
+    assert.doesNotMatch(src, /-list/);
+    for (const f of ['account', 'category', 'subscription', 'goal'])
+      assert.match(src, new RegExp(`/add/${f}'`));
+    for (const f of ['accounts-list', 'categories-list', 'subscriptions-list', 'goals-list'])
+      assert.ok(!existsSync(join(__dirname, `../src/app/add/${f}.tsx`)), f);
+    assert.equal(EXTRA_SCREENS.length, 1);
+    assert.ok(existsSync(join(__dirname, '../src/app/(tabs)/settings/accounts.tsx')));
   });
   it('ningún archivo de add/ ni de core/forms navega a Ajustes', () => {
     const dirs = ['../src/app/add', '../src/core/forms'];

@@ -14,7 +14,7 @@ app/
 │  │  ├─ index.tsx         redirige según sesión
 │  │  ├─ (auth)/           welcome · sign-up · sign-in · forgot-password · verify-code · new-password
 │  │  ├─ (tabs)/           index (Cuentas/Objetivos) · activity · settings/ (stack con 13 detalles)
-│  │  ├─ add/              index · income · expense · account · category · subscription · goal · accounts-list · categories-list
+│  │  ├─ add/              index · income · expense · account · category · subscription · goal
 │  │  ├─ consult.tsx · notifications.tsx · +not-found.tsx
 │  ├─ core/                config/env.ts (valida EXPO_PUBLIC_*) · constants.ts · providers/
 │  ├─ design-system/       tokens/ · primitives/ · components/ · icons/
@@ -160,7 +160,7 @@ Hooks `useProfile`/`useSettings` (TanStack Query); `useUpdateSettings` actualiza
 - **Entrada:** `/` (splash), `(auth)/welcome`, `sign-up`, `sign-in`, `forgot-password`, `verify-code`, `new-password`, 404.
 - **Pestañas `(tabs)`:** `index` (Cuentas y Objetivos), `activity`, `settings/index`.
 - **Ajustes `(tabs)/settings/*`:** `profile`, `email`, `password`, `currency`, `limit`, `categories`, `subscriptions`, `goals`, `notifications`, `appearance`, `language`, `privacy`, `help`.
-- **Agregar `add/*`:** `index`, `accounts-list`, `categories-list`, `account`, `category`, `subscription`, `goal`, `income`, `expense`, y desde v1.0.1 `subscriptions-list` y `goals-list` (listas de solo lectura; el menú Agregar nunca enlaza a `settings/*`).
+- **Agregar `add/*`:** `index`, `account`, `category`, `subscription`, `goal`, `income`, `expense`. Desde v1.1.0 el menú Agregar solo CREA (cada fila abre su formulario; sin listas) y nunca enlaza a `settings/*`. Las listas se gestionan en Ajustes › Finanzas (`settings/accounts`, `categories`, `subscriptions`, `goals`), todas con `core/manage/ManageListScreen` (tarjetas separadas, "+" en la cabecera, deslizar para eliminar).
 - **Otras:** `consult`, `notifications`.
 
 ## Limitaciones conocidas del MVP

@@ -142,6 +142,14 @@ export function createMockRepositories(): Repositories {
       if (account) account.balance += input.type === 'income' ? input.amount : -input.amount;
       return delay(tx);
     },
+    async delete(id) {
+      const index = transactions.findIndex((t) => t.id === id);
+      if (index < 0) throw new Error('No encontramos ese elemento');
+      const [tx] = transactions.splice(index, 1);
+      const account = accounts.find((a) => a.id === tx!.accountId);
+      if (account) account.balance += tx!.type === 'income' ? -tx!.amount : tx!.amount;
+      return delay(undefined);
+    },
     getPeriodTotal: (type: TransactionType) =>
       delay(type === 'expense' ? seed.MOCK_PERIOD_EXPENSES : seed.MOCK_PERIOD_INCOME),
     getWeeklySeries: () => delay([...seed.weeklyExpenseSeries]),

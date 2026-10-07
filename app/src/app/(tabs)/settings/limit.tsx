@@ -144,6 +144,6 @@ export default function LimitScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: 20, gap: 16 },
+  body: { marginTop: 24, gap: 16 },
   dim: { opacity: 0.4 },
 });

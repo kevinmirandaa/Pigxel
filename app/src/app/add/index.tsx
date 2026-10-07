@@ -16,7 +16,6 @@ interface Item {
   title: string;
   icon: LucideName;
   tint: string;
-  list: Href;
   form: Href;
   addLabel: string;
 }
@@ -26,7 +25,6 @@ const ITEMS: Item[] = [
     title: 'Cuenta',
     icon: 'piggy-bank',
     tint: colors.addPiggy,
-    list: '/add/accounts-list',
     form: '/add/account',
     addLabel: 'Agregar cuenta',
   },
@@ -34,7 +32,6 @@ const ITEMS: Item[] = [
     title: 'Categoría',
     icon: 'notebook-text',
     tint: colors.addNotebook,
-    list: '/add/categories-list',
     form: '/add/category',
     addLabel: 'Agregar categoría',
   },
@@ -42,7 +39,6 @@ const ITEMS: Item[] = [
     title: 'Suscripción',
     icon: 'credit-card',
     tint: colors.addCard,
-    list: '/add/subscriptions-list',
     form: '/add/subscription',
     addLabel: 'Agregar suscripción',
   },
@@ -50,13 +46,12 @@ const ITEMS: Item[] = [
     title: 'Objetivo',
     icon: 'target',
     tint: colors.expense,
-    list: '/add/goals-list',
     form: '/add/goal',
     addLabel: 'Agregar objetivo',
   },
 ];
 
-/** Menú Agregar: el cuerpo de cada fila abre su lista y el "+" abre el formulario. */
+/** Menú Agregar: solo para CREAR. Tocar una fila abre su formulario; las listas viven en Ajustes. */
 export default function AddMenuScreen() {
   const router = useRouter();
   return (
@@ -70,8 +65,7 @@ export default function AddMenuScreen() {
             icon={item.icon}
             tint={item.tint}
             addLabel={item.addLabel}
-            onPress={() => router.push(item.list)}
-            onAdd={() => router.push(item.form)}
+            onPress={() => router.push(item.form)}
           />
         ))}
       </Content>
@@ -79,4 +73,4 @@ export default function AddMenuScreen() {
   );
 }
 
-const styles = StyleSheet.create({ list: { marginTop: 28, gap: 8 } });
+const styles = StyleSheet.create({ list: { marginTop: 24, gap: 12 } });

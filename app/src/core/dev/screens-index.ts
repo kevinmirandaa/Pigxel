@@ -55,8 +55,6 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
     title: 'Agregar',
     screens: [
       s('add-menu', 'Agregar', '/add', true),
-      s('add-lista-cuentas', 'Cuentas (lista)', '/add/accounts-list', true),
-      s('add-lista-categorias', 'Categorías (lista)', '/add/categories-list', true),
       s('add-cuenta', 'Nueva cuenta', '/add/account', true),
       s('add-categoria', 'Nueva categoría', '/add/category', true),
       s('add-suscripcion', 'Nueva suscripción', '/add/subscription', true),
@@ -94,17 +92,10 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
 
 /** Pantallas añadidas después del Figma (sin captura propia): se numeran aparte de las 36 del diseño. */
 export const EXTRA_SCREENS: ScreenEntry[] = [
-  s(
-    'add-lista-suscripciones',
-    'Suscripciones (lista)',
-    '/add/subscriptions-list',
-    true,
-    'v1.0.1 · sin captura',
-  ),
-  s('add-lista-objetivos', 'Objetivos (lista)', '/add/goals-list', true, 'v1.0.1 · sin captura'),
+  s('ajustes-cuentas', 'Cuentas', '/(tabs)/settings/accounts', true, 'v1.1.0 · sin captura'),
 ];
 
-/** Todas las rutas navegables del índice: las 36 del Figma + las añadidas (38). */
+/** Todas las rutas navegables del índice: las del Figma + las añadidas. */
 export const ROUTED_SCREENS: ScreenEntry[] = [
   ...SCREEN_GROUPS.flatMap((g) => g.screens),
   ...EXTRA_SCREENS,

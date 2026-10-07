@@ -63,6 +63,6 @@ export default function CurrencyScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: 20, gap: 24 },
+  body: { marginTop: 24, gap: 24 },
   section: { gap: 10 },
 });

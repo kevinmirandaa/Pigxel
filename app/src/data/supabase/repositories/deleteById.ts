@@ -1,7 +1,7 @@
 import { FriendlyError, toFriendlyError } from '../errors';
 import type { PigxelClient } from '../types';
 
-type Table = 'accounts' | 'categories' | 'subscriptions' | 'goals';
+type Table = 'accounts' | 'categories' | 'subscriptions' | 'goals' | 'transactions';
 
 /**
  * Borra una fila por id con la sesión del usuario (RLS: solo puede borrar lo suyo). Si no se borró nada

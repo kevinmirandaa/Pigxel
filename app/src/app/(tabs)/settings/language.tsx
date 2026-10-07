@@ -43,4 +43,4 @@ export default function LanguageScreen() {
   );
 }
 
-const styles = StyleSheet.create({ body: { marginTop: 20, gap: 16 } });
+const styles = StyleSheet.create({ body: { marginTop: 24, gap: 16 } });

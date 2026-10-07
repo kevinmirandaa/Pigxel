@@ -12,18 +12,16 @@ export interface AddMenuRowProps {
   icon: LucideName;
   /** Color del ícono de línea (verde, azul, amarillo, rojo en el Figma). */
   tint: string;
-  /** El cuerpo de la fila abre la lista… */
+  /** Toda la fila abre el formulario de creación (el "+" es solo indicativo). */
   onPress: () => void;
-  /** …y el "+" abre el formulario de creación. */
-  onAdd: () => void;
   addLabel: string;
 }
 
 /** Fila del menú Agregar: círculo de ícono de color 50×50, título 20 Bold y "+" gris (área táctil propia ≥ 44). */
-export function AddMenuRow({ title, icon, tint, onPress, onAdd, addLabel }: AddMenuRowProps) {
+export function AddMenuRow({ title, icon, tint, onPress, addLabel }: AddMenuRowProps) {
   return (
     <Card style={styles.card}>
-      <Pressable haptic={false} onPress={onPress} accessibilityLabel={title} style={styles.body}>
+      <Pressable haptic={false} onPress={onPress} accessibilityLabel={addLabel} style={styles.body}>
         <View style={styles.circle}>
           <Icon
             name={icon}
@@ -35,9 +33,9 @@ export function AddMenuRow({ title, icon, tint, onPress, onAdd, addLabel }: AddM
         <Text variant="heading" numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-      </Pressable>
-      <Pressable onPress={onAdd} accessibilityLabel={addLabel} hitSlop={8} style={styles.plus}>
-        <Icon name="plus" size={22} color={colors.chevron} strokeWidth={iconStroke.firm} />
+        <View style={styles.plus}>
+          <Icon name="plus" size={22} color={colors.chevron} strokeWidth={iconStroke.firm} />
+        </View>
       </Pressable>
     </Card>
   );
@@ -51,6 +49,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 10,
+    paddingRight: 0,
     gap: 16,
   },
   circle: {

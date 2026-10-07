@@ -2,6 +2,7 @@ import type { Transaction, TransactionType } from '../../models';
 import type { TransactionRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
 import { transactionFromRow, type TransactionWithCategory } from '../mappers';
+import { deleteById } from './deleteById';
 import type { PigxelClient } from '../types';
 import { buildWeeklySeries, periodRange, sumAmounts, weekRange } from '../week';
 
@@ -76,6 +77,8 @@ export function createTransactionRepository(client: PigxelClient): TransactionRe
       if (error) throw toFriendlyError(error, WRITE_ERRORS);
       return transactionFromRow(data as unknown as TransactionWithCategory);
     },
+
+    delete: (id) => deleteById(client, 'transactions', id),
 
     async getPeriodTotal(type) {
       return sumAmounts(await weekRows(type));

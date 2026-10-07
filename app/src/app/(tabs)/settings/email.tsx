@@ -163,7 +163,7 @@ export default function EmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: 20, gap: 28 },
+  body: { marginTop: 24, gap: 28 },
   intro: { alignItems: 'center' },
   section: { gap: 10 },
   verified: { marginRight: 4 },

@@ -49,6 +49,7 @@ export function useDeleteItem(kind: DeleteKind) {
     if (kind === 'account') await repos.accounts.delete(id);
     else if (kind === 'category') await repos.categories.delete(id);
     else if (kind === 'subscription') await repos.subscriptions.delete(id);
+    else if (kind === 'transaction') await repos.transactions.delete(id);
     else await repos.goals.delete(id);
     await Promise.all([
       invalidateFinancialQueries(queryClient),

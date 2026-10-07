@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect, type ComponentProps } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -39,11 +38,11 @@ export interface TabBarViewProps {
 
 /**
  * Barra de vidrio 249×61 (sin posición absoluta): la usa FloatingTabBar y la galería.
- * El indicador de la pestaña activa es una "gota": al tocar viaja con resorte y se estira un poco en la
- * dirección del movimiento (squash & stretch); al arrastrar el dedo por la barra sigue al dedo y, al soltar,
- * se asienta en la pestaña más cercana y navega a ella (háptico de selección al cruzar de una a otra).
- * Decisión: se anima un contenedor (`Animated.View`) que envuelve la cápsula de vidrio, así funciona igual con
- * el vidrio nativo de iOS 26 (que no se puede animar por dentro) y con el respaldo dibujado.
+ * La pestaña activa es una "gota" líquida (lente de Liquid Glass): al TOCAR se amplía (crece unos puntos sobre la
+ * barra, como la lente de iOS 26) y salta bajo el dedo; al moverse se estira en la dirección del movimiento y se
+ * recupera con un resorte flojo (rebota un poco, como líquido); al soltar se asienta en la pestaña más cercana.
+ * Sin vibración háptica. La gota es hermana de la cápsula (no hija) para poder crecer fuera de sus bordes, y va
+ * entre el vidrio y los íconos, así funciona igual con el vidrio nativo de iOS 26 y con el respaldo dibujado.
  */
 export function TabBarView({ activeIndex, onPressTab }: TabBarViewProps) {
   const tabs = Object.values(TABS);
@@ -51,86 +50,82 @@ export function TabBarView({ activeIndex, onPressTab }: TabBarViewProps) {
   const reduced = useReducedMotion();
   const left = useSharedValue(activeIndex * STEP);
   const target = useSharedValue(activeIndex * STEP);
-  const hover = useSharedValue(activeIndex);
+  const lens = useSharedValue(0); // 0 reposo → 1 dedo encima (amplitud)
   const dragging = useSharedValue(false);
+  const moved = useSharedValue(false);
 
   // Cambio de pestaña desde fuera (toque o navegación): la gota viaja con resorte.
   useEffect(() => {
     if (dragging.get()) return;
     target.set(activeIndex * STEP);
-    hover.set(activeIndex);
     left.set(reduced ? activeIndex * STEP : withSpring(activeIndex * STEP, motion.dropSpring));
-  }, [activeIndex, dragging, hover, left, reduced, target]);
+  }, [activeIndex, dragging, left, reduced, target]);
 
   const pan = Gesture.Pan()
     .activeOffsetX([-8, 8])
     .onBegin((e) => {
       dragging.set(true);
+      moved.set(false);
       const next = indicatorLeftAt(e.x, STEP, ACTIVE_W, count);
       target.set(next);
+      left.set(reduced ? next : withSpring(next, motion.dropSpring));
+      lens.set(reduced ? 1 : withSpring(1, motion.lensSpring));
     })
     .onUpdate((e) => {
+      moved.set(true);
       const next = indicatorLeftAt(e.x, STEP, ACTIVE_W, count);
       target.set(next);
-      left.set(next); // sigue al dedo sin resorte (un resorte por fotograma se siente duro)
-      const index = nearestTabIndex(next, STEP, count);
-      if (index !== hover.get()) {
-        hover.set(index);
-        runOnJS(selectionHaptic)();
-      }
+      left.set(reduced ? next : withSpring(next, motion.dragSpring));
     })
     .onFinalize(() => {
-      const index = nearestTabIndex(left.get(), STEP, count);
+      const index = nearestTabIndex(target.get(), STEP, count);
       dragging.set(false);
       target.set(index * STEP);
       left.set(reduced ? index * STEP : withSpring(index * STEP, motion.dropSpring));
-      if (index !== activeIndex) runOnJS(onPressTab)(index);
+      lens.set(reduced ? 0 : withSpring(0, motion.lensReleaseSpring));
+      if (moved.get() && index !== activeIndex) runOnJS(onPressTab)(index);
     });
 
   const drop = useAnimatedStyle(() => {
     const stretch = reduced ? 0 : dropStretch(target.get() - left.get(), STEP);
+    const grow = lens.get();
     return {
       transform: [
         { translateX: left.get() },
-        { scaleX: 1 + 0.12 * stretch },
-        { scaleY: 1 - 0.06 * stretch },
+        { scaleX: (1 + 0.14 * stretch) * (1 + 0.16 * grow) },
+        { scaleY: (1 - 0.07 * stretch) * (1 + 0.12 * grow) },
       ],
     };
   });
 
   return (
     <GestureDetector gesture={pan}>
-      <View collapsable={false}>
-        <GlassSurface radius={radii.pill} style={styles.bar}>
-          <Animated.View pointerEvents="none" style={[styles.active, drop]}>
-            <GlassSurface radius={radii.pill} variant="active" style={styles.fill} />
-          </Animated.View>
-          {tabs.map((tab, i) => {
-            const focused = i === activeIndex;
-            return (
-              <Pressable
-                key={tab.label}
-                accessibilityRole="tab"
-                accessibilityLabel={tab.label}
-                accessibilityState={{ selected: focused }}
-                haptic={!focused}
-                pressScale={false}
-                dim={false}
-                onPress={() => onPressTab(i)}
-                style={[styles.item, { left: i * STEP, width: ACTIVE_W }]}
-              >
-                <TabIcon name={tab.icon} active={focused} />
-              </Pressable>
-            );
-          })}
-        </GlassSurface>
+      <View collapsable={false} style={styles.bar}>
+        <GlassSurface radius={radii.pill} style={styles.bar} />
+        <Animated.View pointerEvents="none" style={[styles.active, drop]}>
+          <GlassSurface radius={radii.pill} variant="active" style={styles.fill} />
+        </Animated.View>
+        {tabs.map((tab, i) => {
+          const focused = i === activeIndex;
+          return (
+            <Pressable
+              key={tab.label}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: focused }}
+              haptic={false}
+              pressScale={false}
+              dim={false}
+              onPress={() => onPressTab(i)}
+              style={[styles.item, { left: i * STEP, width: ACTIVE_W }]}
+            >
+              <TabIcon name={tab.icon} active={focused} />
+            </Pressable>
+          );
+        })}
       </View>
     </GestureDetector>
   );
-}
-
-function selectionHaptic() {
-  void Haptics.selectionAsync();
 }
 
 /**

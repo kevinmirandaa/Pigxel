@@ -20,8 +20,6 @@ export const IMPLEMENTED_SCREENS: ReadonlySet<string> = new Set([
   'tab-ajustes',
   // Lote 7.3 · agregar, consultar, notificaciones
   'add-menu',
-  'add-lista-cuentas',
-  'add-lista-categorias',
   'add-cuenta',
   'add-categoria',
   'add-suscripcion',
@@ -46,8 +44,7 @@ export const IMPLEMENTED_SCREENS: ReadonlySet<string> = new Set([
   'ajustes-privacidad',
   'ajustes-ayuda',
   // v1.0.1 · listas de Agregar
-  'add-lista-suscripciones',
-  'add-lista-objetivos',
+  'ajustes-cuentas',
 ]);
 
 export const isImplemented = (key: string): boolean => IMPLEMENTED_SCREENS.has(key);

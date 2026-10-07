@@ -138,6 +138,6 @@ export default function PasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: 20, gap: 16 },
+  body: { marginTop: 24, gap: 16 },
   action: { gap: 12, marginTop: 4 },
 });

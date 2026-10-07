@@ -14,11 +14,13 @@ import {
   ListRow,
   Screen,
   ScreenHeader,
+  SwipeRow,
   SectionTitle,
   TabsUnderline,
   Text,
   colors,
 } from '@/design-system';
+import { useDeleteItem } from '@/features/deletion';
 import { useHomeSummary } from '@/features/accounts';
 import { PLAN_LABEL } from '@/features/subscriptions';
 import { signedAmount, transactionSubtitle } from '@/features/transactions';
@@ -40,6 +42,10 @@ export default function AccountsScreen() {
   const [mode, setMode] = useState<Mode>('accounts');
   const [refreshing, setRefreshing] = useState(false);
   const summary = useHomeSummary();
+  const delAccount = useDeleteItem('account');
+  const delTransaction = useDeleteItem('transaction');
+  const delSubscription = useDeleteItem('subscription');
+  const delGoal = useDeleteItem('goal');
   const data = summary.data;
 
   const onRefresh = async () => {
@@ -134,14 +140,20 @@ export default function AccountsScreen() {
               {data.accounts.length > 0 ? (
                 <View style={styles.list}>
                   {data.accounts.map((a) => (
-                    <ListRow
+                    <SwipeRow
                       key={a.id}
-                      emoji={a.icon}
-                      title={a.name}
-                      subtitle={a.description ?? undefined}
-                      trailing={formatCurrency(a.balance)}
-                      trailingTone={a.balance < 0 ? 'expense' : 'primary'}
-                    />
+                      accessibilityLabel={`Cuenta ${a.name}`}
+                      confirm={() => delAccount.confirm(a.id, a.name)}
+                      onDelete={() => delAccount.remove(a.id)}
+                    >
+                      <ListRow
+                        emoji={a.icon}
+                        title={a.name}
+                        subtitle={a.description ?? undefined}
+                        trailing={formatCurrency(a.balance)}
+                        trailingTone={a.balance < 0 ? 'expense' : 'primary'}
+                      />
+                    </SwipeRow>
                   ))}
                 </View>
               ) : null}
@@ -150,14 +162,20 @@ export default function AccountsScreen() {
                   <SectionTitle>Recientes</SectionTitle>
                   <View style={styles.list}>
                     {data.recent.map((t) => (
-                      <ListRow
+                      <SwipeRow
                         key={t.id}
-                        emoji={t.icon}
-                        title={t.title}
-                        subtitle={transactionSubtitle(t)}
-                        trailing={formatCurrency(signedAmount(t), { showPlus: true })}
-                        trailingTone={t.type === 'income' ? 'income' : 'expense'}
-                      />
+                        accessibilityLabel={`Movimiento ${t.title}`}
+                        confirm={() => delTransaction.confirm(t.id, t.title)}
+                        onDelete={() => delTransaction.remove(t.id)}
+                      >
+                        <ListRow
+                          emoji={t.icon}
+                          title={t.title}
+                          subtitle={transactionSubtitle(t)}
+                          trailing={formatCurrency(signedAmount(t), { showPlus: true })}
+                          trailingTone={t.type === 'income' ? 'income' : 'expense'}
+                        />
+                      </SwipeRow>
                     ))}
                   </View>
                 </View>
@@ -167,17 +185,23 @@ export default function AccountsScreen() {
                   <SectionTitle>Suscripciones</SectionTitle>
                   <View style={styles.list}>
                     {data.subscriptions.map((s) => (
-                      <ListRow
+                      <SwipeRow
                         key={s.id}
-                        emoji={s.icon}
-                        title={s.name}
-                        subtitle={
-                          s.status === 'inactive'
-                            ? `${PLAN_LABEL[s.plan]} · Inactiva`
-                            : PLAN_LABEL[s.plan]
-                        }
-                        trailing={formatCurrency(s.cost)}
-                      />
+                        accessibilityLabel={`Suscripción ${s.name}`}
+                        confirm={() => delSubscription.confirm(s.id, s.name)}
+                        onDelete={() => delSubscription.remove(s.id)}
+                      >
+                        <ListRow
+                          emoji={s.icon}
+                          title={s.name}
+                          subtitle={
+                            s.status === 'inactive'
+                              ? `${PLAN_LABEL[s.plan]} · Inactiva`
+                              : PLAN_LABEL[s.plan]
+                          }
+                          trailing={formatCurrency(s.cost)}
+                        />
+                      </SwipeRow>
                     ))}
                   </View>
                 </View>
@@ -194,13 +218,19 @@ export default function AccountsScreen() {
         ) : data && data.goals.length > 0 ? (
           <View style={styles.list}>
             {data.goals.map((g) => (
-              <GoalRow
+              <SwipeRow
                 key={g.id}
-                emoji={g.icon}
-                name={g.name}
-                saved={formatCurrency(g.currentAmount)}
-                target={formatCurrency(g.targetAmount)}
-              />
+                accessibilityLabel={`Objetivo ${g.name}`}
+                confirm={() => delGoal.confirm(g.id, g.name)}
+                onDelete={() => delGoal.remove(g.id)}
+              >
+                <GoalRow
+                  emoji={g.icon}
+                  name={g.name}
+                  saved={formatCurrency(g.currentAmount)}
+                  target={formatCurrency(g.targetAmount)}
+                />
+              </SwipeRow>
             ))}
           </View>
         ) : (

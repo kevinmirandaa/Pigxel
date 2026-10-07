@@ -60,6 +60,6 @@ export function useFinishForm() {
 }
 
 const styles = StyleSheet.create({
-  form: { marginTop: 28, gap: 16 },
+  form: { marginTop: 24, gap: 16 },
   action: { marginTop: 24, gap: 12 },
 });

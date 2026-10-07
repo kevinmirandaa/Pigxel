@@ -125,6 +125,24 @@ async function main() {
     `${totalBefore} → ${totalAfter}`,
   );
 
+  // Movimiento: borrarlo devuelve el saldo de su cuenta; otro usuario no puede borrarlo
+  const [tx] = await A.transactions.list();
+  const accBefore = (await A.accounts.list()).find((a) => a.id === acc2.id)!.balance;
+  const rlsTx = await rejects(() => B.transactions.delete(tx!.id));
+  check(
+    'RLS: otro usuario no puede borrar mi movimiento',
+    rlsTx === 'No encontramos ese elemento',
+    String(rlsTx),
+  );
+  await A.transactions.delete(tx!.id);
+  const accAfter = (await A.accounts.list()).find((a) => a.id === acc2.id)!.balance;
+  check('movimiento borrado', (await A.transactions.list()).length === 0);
+  check(
+    'el saldo de la cuenta se recalcula sin el ingreso (53.000 → 50.000)',
+    accBefore === 53000 && accAfter === 50000,
+    `${accBefore} → ${accAfter}`,
+  );
+
   // Suscripción y objetivo
   const sub = await A.subscriptions.create({
     name: 'S',

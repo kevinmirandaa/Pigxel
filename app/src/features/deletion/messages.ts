@@ -1,5 +1,5 @@
 /** Textos de confirmación al eliminar (sin dependencias de React Native). */
-export type DeleteKind = 'account' | 'category' | 'subscription' | 'goal';
+export type DeleteKind = 'account' | 'category' | 'subscription' | 'goal' | 'transaction';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -40,6 +40,11 @@ export function deleteConfirmation(
       };
     case 'subscription':
       return { title, message: `Dejarás de ver su costo y su próxima fecha. ${forever}` };
+    case 'transaction':
+      return {
+        title,
+        message: `El saldo de la cuenta y los totales de Actividad se recalcularán sin este movimiento. ${forever}`,
+      };
     case 'goal':
       return { title, message: `Perderás el avance registrado de esta meta. ${forever}` };
   }

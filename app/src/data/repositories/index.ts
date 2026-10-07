@@ -76,6 +76,8 @@ export interface CreateTransactionInput {
 export interface TransactionRepository {
   list(filter?: TransactionFilter): Promise<Transaction[]>;
   create(input: CreateTransactionInput): Promise<Transaction>;
+  /** Elimina un movimiento; el saldo de su cuenta se recalcula (saldo = inicial + movimientos). */
+  delete(id: Id): Promise<void>;
   /** Total del periodo para el encabezado de Actividad. */
   getPeriodTotal(type: TransactionType): Promise<number>;
   /** Serie semanal (Lun–Dom) para la gráfica de Actividad. */

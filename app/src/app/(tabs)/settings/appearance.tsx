@@ -66,7 +66,7 @@ export default function AppearanceScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: 20, gap: 20 },
+  body: { marginTop: 24, gap: 20 },
   section: { gap: 10 },
   preview: { padding: 20, gap: 8 },
   center: { textAlign: 'center' },

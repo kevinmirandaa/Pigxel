@@ -33,6 +33,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Finanzas',
     items: [
+      { title: 'Cuentas', icon: 'piggy-bank', href: '/(tabs)/settings/accounts' },
       { title: 'Moneda', icon: 'wallet', href: '/(tabs)/settings/currency' },
       { title: 'Límite', icon: 'gauge', href: '/(tabs)/settings/limit' },
       { title: 'Categorías', icon: 'notebook-text', href: '/(tabs)/settings/categories' },

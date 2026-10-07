@@ -140,7 +140,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: 20, gap: 24 },
+  body: { marginTop: 24, gap: 24 },
   hero: { alignItems: 'center', gap: 6 },
   avatar: {
     width: 96,
