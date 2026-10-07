@@ -13,3 +13,6 @@ Sin cambios de esquema. Detalle de paleta, mecanismo y excepciones en `docs/tema
 ## Pruebas
 
 Mismas claves en ambos esquemas; valores claros idénticos a v1.4.0; contraste WCAG ≥ 4,5:1 en 13 pares del oscuro; resolución de "Sistema"; ningún color literal fuera de los tokens (con excepciones documentadas); ningún import del antiguo `colors`.
+
+## Logo blanco (splash en oscuro)
+- Nuevo `assets/brand/logo/logo-blanco.png` (y copia `assets/brand/splash-icon-dark.png`) aportado por el cliente. El splash interno usa el logo blanco real en oscuro (antes se teñía el logo negro) y `app.json` define la variante oscura del splash nativo (fondo negro). El splash nativo solo se ve en una build propia, no en Expo Go.

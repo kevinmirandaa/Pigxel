@@ -24,7 +24,11 @@
         {
           "backgroundColor": "#FFFFFF",
           "image": "./assets/brand/splash-icon.png",
-          "imageWidth": 96
+          "imageWidth": 96,
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/brand/splash-icon-dark.png"
+          }
         }
       ],
       "expo-secure-store",
