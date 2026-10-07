@@ -2,13 +2,15 @@
  * Emoji aleatorio precargado en los formularios de creación. Sin dependencias de React Native.
  * Todos los emojis de las listas pasan `validateEmoji` (lo comprueba una prueba unitaria).
  */
-export type EmojiKind = 'account' | 'category' | 'subscription' | 'goal';
+export type EmojiKind = 'account' | 'category' | 'subscription' | 'goal' | 'income' | 'expense';
 
 export const EMOJI_CHOICES: Record<EmojiKind, readonly string[]> = {
   account: ['💵', '💳', '🏦', '👛', '🪙', '💰', '🐷', '🏧'],
   category: ['🛒', '🍔', '🚗', '🎁', '📚', '🏠', '💊', '🎬'],
   subscription: ['📺', '🎵', '☁️', '🎮', '📰', '🎧', '📱', '🎬'],
   goal: ['🎯', '✈️', '🏠', '🚲', '💻', '🎓', '🚗', '🏖️'],
+  income: ['💰', '💵', '🤑', '💼', '🎁', '📈', '🏦', '💳'],
+  expense: ['💸', '🛍️', '🍽️', '☕', '⛽', '🧾', '🛒', '🎟️'],
 };
 
 /** Generador determinista (mulberry32): mismo `seed` → misma secuencia. */

@@ -106,7 +106,8 @@ export function settingsPatchToRow(
 // ───────── Cuentas, categorías y movimientos ─────────
 type AccountRow = Tables<'accounts'>;
 type CategoryRow = Tables<'categories'>;
-type TransactionRow = Tables<'transactions'>;
+/** `icon` es opcional: la columna llega con una migración que puede no estar aplicada todavía. */
+type TransactionRow = Omit<Tables<'transactions'>, 'icon'> & { icon?: string | null };
 
 /** Fila de `transactions` con su categoría embebida (select con `category:categories(...)`). */
 export type TransactionWithCategory = TransactionRow & {
@@ -143,7 +144,11 @@ export function transactionFromRow(row: TransactionWithCategory): Transaction {
     categoryId: row.category_id,
     // Un ingreso sin categoría se rotula "Ingreso" (como en el diseño); un gasto, "Sin categoría".
     categoryLabel: category?.name ?? (type === 'income' ? 'Ingreso' : 'Sin categoría'),
-    icon: category?.icon ?? (type === 'income' ? DEFAULT_INCOME_EMOJI : DEFAULT_EXPENSE_EMOJI),
+    // Emoji propio del movimiento (v1.2.0, columna opcional) → el de su categoría → 💰 / 💸.
+    icon:
+      row.icon ??
+      category?.icon ??
+      (type === 'income' ? DEFAULT_INCOME_EMOJI : DEFAULT_EXPENSE_EMOJI),
     occurredAt: row.occurred_at,
   };
 }

@@ -166,6 +166,7 @@ export type Database = {
           amount: number;
           category_id: string | null;
           created_at: string;
+          icon: string | null;
           id: string;
           occurred_at: string;
           title: string;
@@ -177,6 +178,7 @@ export type Database = {
           amount: number;
           category_id?: string | null;
           created_at?: string;
+          icon?: string | null;
           id?: string;
           occurred_at?: string;
           title?: string;
@@ -188,6 +190,7 @@ export type Database = {
           amount?: number;
           category_id?: string | null;
           created_at?: string;
+          icon?: string | null;
           id?: string;
           occurred_at?: string;
           title?: string;

@@ -1,3 +1,4 @@
+import { validateEmoji } from '../../../lib/emoji';
 import type { Transaction, TransactionType } from '../../models';
 import type { TransactionRepository } from '../../repositories';
 import { FriendlyError, toFriendlyError } from '../errors';
@@ -9,6 +10,11 @@ import { buildWeeklySeries, sumAmounts, weekRange } from '../week';
 /** Movimiento + su categoría (clave foránea compuesta: se nombra para evitar ambigüedad). */
 const SELECT_WITH_CATEGORY =
   '*, category:categories!transactions_category_id_user_id_fkey(name, icon)';
+
+/** PostgREST responde PGRST204 (o 42703) cuando una columna del insert no existe en la tabla. */
+export function isMissingIconColumn(error: { code?: string; message?: string }): boolean {
+  return (error.code === 'PGRST204' || error.code === '42703') && /icon/i.test(error.message ?? '');
+}
 
 const WRITE_ERRORS = {
   '23503': 'La cuenta o la categoría no es válida',
@@ -59,23 +65,27 @@ export function createTransactionRepository(client: PigxelClient): TransactionRe
       return limit ? result.slice(0, limit) : result;
     },
 
-    async create({ type, amount, title, accountId, categoryId }) {
+    async create({ type, amount, title, accountId, categoryId, icon }) {
       if (!Number.isInteger(amount) || amount <= 0) {
         throw new FriendlyError('El monto debe ser un entero mayor que 0');
       }
-      const { data, error } = await client
-        .from('transactions')
-        .insert({
-          type,
-          amount,
-          title: title.trim(),
-          account_id: accountId,
-          category_id: categoryId,
-        })
-        .select(SELECT_WITH_CATEGORY)
-        .single();
-      if (error) throw toFriendlyError(error, WRITE_ERRORS);
-      return transactionFromRow(data as unknown as TransactionWithCategory);
+      if (icon !== undefined && !validateEmoji(icon))
+        throw new FriendlyError('Elige un solo emoji');
+      const base = {
+        type,
+        amount,
+        title: title.trim(),
+        account_id: accountId,
+        category_id: categoryId,
+      };
+      const insert = (row: typeof base & { icon?: string }) =>
+        client.from('transactions').insert(row).select(SELECT_WITH_CATEGORY).single();
+
+      let result = await insert(icon ? { ...base, icon } : base);
+      // La columna `icon` es una migración opcional: si aún no existe, se guarda sin el emoji propio.
+      if (icon && result.error && isMissingIconColumn(result.error)) result = await insert(base);
+      if (result.error) throw toFriendlyError(result.error, WRITE_ERRORS);
+      return transactionFromRow(result.data as unknown as TransactionWithCategory);
     },
 
     delete: (id) => deleteById(client, 'transactions', id),

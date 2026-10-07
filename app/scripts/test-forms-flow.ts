@@ -115,6 +115,33 @@ async function main() {
     list.length === 2 && list.some((t) => t.categoryLabel === 'Mascotas'),
     list.map((t) => `${t.type}:${t.title || '(vacío)'}`).join(', '),
   );
+  // Emoji propio del movimiento (v1.2.0): la columna `icon` es una migración opcional. Si aún no está
+  // aplicada, el movimiento se crea igual (usa el emoji de su categoría) y la prueba lo tolera.
+  const { error: iconColumn } = await client.from('transactions').select('icon').limit(1);
+  const hasIconColumn = !iconColumn;
+  const withIcon = await repos.transactions.create(
+    createTransactionSchema.parse({
+      type: 'income',
+      amount: '1000',
+      title: 'Con emoji',
+      icon: '🎁',
+      accountId: account.id,
+      categoryId: null,
+    }),
+  );
+  check(
+    hasIconColumn
+      ? 'emoji propio guardado en el movimiento (columna icon presente)'
+      : 'sin la columna icon: el movimiento se crea igual y usa el emoji por defecto',
+    hasIconColumn ? withIcon.icon === '🎁' : withIcon.icon === '💰',
+    withIcon.icon,
+  );
+  const relisted = (await repos.transactions.list()).find((t) => t.id === withIcon.id);
+  check(
+    'el emoji se conserva al volver a listar',
+    relisted?.icon === (hasIconColumn ? '🎁' : '💰'),
+    relisted?.icon,
+  );
   check(
     'gasto mayor al saldo permitido',
     await repos.transactions

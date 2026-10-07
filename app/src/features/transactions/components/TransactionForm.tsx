@@ -4,7 +4,15 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
-import { FormField, FormScreen, MoneyField, useFinishForm, zodFormResolver } from '@/core/forms';
+import {
+  EmojiField,
+  FormField,
+  FormScreen,
+  MoneyField,
+  useFinishForm,
+  useInitialEmoji,
+  zodFormResolver,
+} from '@/core/forms';
 import {
   PrimaryButton,
   SelectionSheet,
@@ -21,6 +29,7 @@ import { useCreateTransaction } from '../hooks';
 import { createTransactionSchema } from '../schemas';
 
 interface Form {
+  icon: string;
   amount: string;
   title: string;
 }
@@ -40,6 +49,7 @@ export function TransactionForm({
   useCurrency();
   const router = useRouter();
   const finish = useFinishForm();
+  const initialIcon = useInitialEmoji(type);
   const create = useCreateTransaction();
   const accounts = useAccounts();
   const categories = useCategories();
@@ -56,8 +66,10 @@ export function TransactionForm({
   const noAccounts = accounts.isSuccess && accountList.length === 0;
 
   const { control, handleSubmit, setFocus } = useForm<Form>({
-    resolver: zodFormResolver<Form>(createTransactionSchema.pick({ amount: true, title: true })),
-    defaultValues: { amount: initialAmount ?? '', title: '' },
+    resolver: zodFormResolver<Form>(
+      createTransactionSchema.pick({ icon: true, amount: true, title: true }),
+    ),
+    defaultValues: { icon: initialIcon, amount: initialAmount ?? '', title: '' },
   });
 
   const submit = handleSubmit((v) => {
@@ -69,6 +81,7 @@ export function TransactionForm({
       type,
       amount: v.amount,
       title: v.title,
+      icon: v.icon,
       accountId,
       categoryId: isExpense ? categoryIdFromChoice(categoryChoice) : null,
     });
@@ -96,6 +109,7 @@ export function TransactionForm({
         disabled={noAccounts}
         error={create.error?.message}
       >
+        <EmojiField control={control} name="icon" />
         <MoneyField
           control={control}
           name="amount"

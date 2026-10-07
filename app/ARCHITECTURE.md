@@ -181,3 +181,9 @@ Desde `app/`: `npx tsc --noEmit`, `npm run lint`, `npx prettier --check .`, `npm
 ## Movimiento (v1.1.0)
 
 Reanimated 4 + Gesture Handler, sin dependencias nuevas; con "reducir movimiento" no se anima. Parámetros en `design-system/tokens/motion.ts`. Piezas: `Pressable` (escala 0,97, `usePressScale`), barra de pestañas con gota y arrastre (`lib/tabDrag.ts`), `OtpField` (cascada y estados error/éxito, `lib/otp.ts`) y `SwipeRow` (deslizar para eliminar, `lib/swipe.ts`, registro de fila abierta en `primitives/swipeRegistry.ts`). Borrado: `delete(id)` en los repositorios de cuentas, categorías, suscripciones y objetivos; cuenta → borra sus movimientos (cascada), categoría → los movimientos quedan sin categoría; `features/deletion` arma el mensaje con el efecto real y pide siempre confirmación. Detalle en `docs/cambios-v1.1.0.md`; ideas futuras en `docs/hoja-de-ruta.md`.
+
+## v1.2.0 · moneda, límite y emoji de movimientos
+
+- Monedas: solo CRC y USD (símbolo; sin conversión). Un valor guardado desconocido se lee como CRC.
+- El límite es un **tope por compra** (`features/consult/calc.ts › limitStatus`): Consultar avisa si el monto lo supera; nunca bloquea. `limit_period` queda en la base de datos sin uso en la UI y `getSpentInPeriod` se eliminó.
+- Emoji propio por movimiento: columna opcional `transactions.icon` (migración `20261007000001_transaction_icon.sql`, pendiente de aprobar). Lectura: propio → categoría → 💰/💸. El insert tolera que la columna aún no exista. Detalle en `docs/cambios-v1.2.0.md`.

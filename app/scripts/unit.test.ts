@@ -41,6 +41,7 @@ import { goalFromRow, subscriptionFromRow } from '../src/data/supabase/mappers';
 import { getHomeSummary } from '../src/features/accounts/homeSummary';
 import { computeConsult, limitStatus } from '../src/features/consult/calc';
 import { limitNotice } from '../src/features/consult/limitText';
+import { isMissingIconColumn } from '../src/data/supabase/repositories/transactions';
 import { getConsultContext } from '../src/features/consult/context';
 import {
   addPlanPeriod,
@@ -251,6 +252,31 @@ describe('mapeadores', () => {
     const t = transactionFromRow(tx({ type: 'income', title: 'Salario' }));
     assert.equal(t.categoryLabel, 'Ingreso');
     assert.equal(t.icon, '💰');
+  });
+  it('emoji del movimiento: propio → categoría → por defecto (con y sin la columna)', () => {
+    const cat = { name: 'Compras', icon: '🛒' };
+    assert.equal(transactionFromRow(tx({ icon: '🎁', category: cat })).icon, '🎁');
+    assert.equal(transactionFromRow(tx({ icon: null, category: cat })).icon, '🛒');
+    assert.equal(
+      transactionFromRow(tx({ category: cat })).icon,
+      '🛒',
+      'sin la columna (undefined)',
+    );
+    assert.equal(transactionFromRow(tx({ icon: '🍔' })).icon, '🍔', 'propio sin categoría');
+    assert.equal(transactionFromRow(tx({ icon: null })).icon, '💸');
+    assert.equal(transactionFromRow(tx({ type: 'income', icon: null })).icon, '💰');
+  });
+  it('isMissingIconColumn reconoce solo el error de columna inexistente', () => {
+    assert.equal(
+      isMissingIconColumn({ code: 'PGRST204', message: "Could not find the 'icon' column" }),
+      true,
+    );
+    assert.equal(
+      isMissingIconColumn({ code: '42703', message: 'column "icon" does not exist' }),
+      true,
+    );
+    assert.equal(isMissingIconColumn({ code: '23514', message: 'check icon' }), false);
+    assert.equal(isMissingIconColumn({ code: 'PGRST204', message: "column 'other'" }), false);
   });
   it('título vacío cae a la categoría', () => {
     const t = transactionFromRow(tx({ category: { name: 'Café', icon: '☕' } }));
@@ -1198,6 +1224,17 @@ describe('lote 7.3 · esquemas de formularios', () => {
     assert.equal(createTransactionSchema.safeParse({ ...base, amount: '0' }).success, false);
     assert.equal(createTransactionSchema.safeParse({ ...base, amount: '12.5' }).success, false);
     assert.equal(createTransactionSchema.safeParse({ ...base, accountId: '' }).success, false);
+  });
+  it('ingreso/gasto: emoji propio opcional y validado', () => {
+    const base = { type: 'income', amount: '1500', title: '', accountId: 'a1', categoryId: null };
+    assert.equal(createTransactionSchema.safeParse({ ...base, icon: '🎁' }).success, true);
+    assert.equal(createTransactionSchema.safeParse({ ...base, icon: 'abc' }).success, false);
+    assert.equal(createTransactionSchema.safeParse({ ...base, icon: '' }).success, false);
+    assert.equal(
+      createTransactionSchema.safeParse(base).success,
+      true,
+      'sin emoji sigue siendo válido',
+    );
   });
   it('cuenta por defecto y categoría elegida', () => {
     const accs = [{ id: 'a' }, { id: 'b' }] as never[];

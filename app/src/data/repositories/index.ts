@@ -70,6 +70,8 @@ export interface CreateTransactionInput {
   title: string;
   accountId: Id;
   categoryId: Id | null;
+  /** Emoji propio (opcional). Sin él, la fila usa el de su categoría. */
+  icon?: string;
 }
 
 export interface TransactionRepository {

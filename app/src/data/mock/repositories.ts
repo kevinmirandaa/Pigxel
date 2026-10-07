@@ -104,13 +104,14 @@ export function createMockRepositories(): Repositories {
     async delete(id) {
       const i = categories.findIndex((c) => c.id === id);
       if (i < 0) throw new Error('No encontramos ese elemento');
-      categories.splice(i, 1);
+      const [removed] = categories.splice(i, 1);
       // Igual que la base de datos: los movimientos se conservan sin categoría.
       for (const t of transactions) {
         if (t.categoryId === id) {
           t.categoryId = null;
           t.categoryLabel = t.type === 'income' ? 'Ingreso' : 'Sin categoría';
-          t.icon = t.type === 'income' ? '💰' : '💸';
+          // Solo si el emoji era el de la categoría: un emoji propio del movimiento se conserva.
+          if (t.icon === removed!.icon) t.icon = t.type === 'income' ? '💰' : '💸';
         }
       }
       return delay(undefined);
@@ -134,7 +135,7 @@ export function createMockRepositories(): Repositories {
         ...input,
         id: newId('tx'),
         categoryLabel: category?.name ?? (input.type === 'income' ? 'Ingreso' : 'Sin categoría'),
-        icon: category?.icon ?? (input.type === 'income' ? '💰' : '💸'),
+        icon: input.icon ?? category?.icon ?? (input.type === 'income' ? '💰' : '💸'),
         occurredAt: new Date().toISOString(),
       };
       transactions.unshift(tx);
