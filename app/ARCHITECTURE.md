@@ -203,3 +203,9 @@ Reanimated 4 + Gesture Handler, sin dependencias nuevas; con "reducir movimiento
 
 - Colores por tema: `lightColors` (valores de siempre) y `darkColors` en `tokens/colors.ts`; los componentes leen `useColors()` (`theme/ThemeProvider`) y los estilos con color son `makeStyles(colors)` + `useStyles()`. Una prueba impide colores literales fuera de los tokens.
 - La preferencia (Claro / Oscuro / Sistema) vive en `usePreferencesStore` (AsyncStorage, se espera a que cargue antes de mostrar pantallas) y se sincroniza con `user_settings.appearance`. `Appearance.setColorScheme` hace que los componentes nativos sigan a la app. Detalle en `docs/tema-oscuro.md` y `docs/cambios-v1.5.0.md`.
+
+## v1.7.0 · código OTP por correo
+
+- Registro, inicio de sesión y recuperar contraseña terminan en una sola pantalla de código (`verify-code?purpose=signup|login|recovery`). Lógica pura en `features/auth/otpFlow.ts`; repositorio: `signUp` (con Confirm email no hay sesión), `requestLoginCode`, `verifyCode`, `resendCode`.
+- **Nota de seguridad:** Supabase no trae 2FA por correo. El inicio de sesión comprueba la contraseña con `signInWithPassword`, descarta esa sesión (`signOut({ scope: 'local' })`) y exige un código antes de crear la sesión de la app; es una **compuerta de la app** (la sesión real solo nace tras el código), **no una barrera del servidor**: quien tenga la contraseña puede llamar directamente a la API de Supabase con `signInWithPassword` y obtener una sesión sin código. Para un segundo factor real habría que usar MFA de Supabase (TOTP) o desactivar el inicio por contraseña.
+- Pruebas de integración con dos usuarios fijos confirmados (`.env.test`), con limpieza de datos; ver `docs/cambios-v1.7.0.md` (incluye los pasos del cliente en Supabase).
