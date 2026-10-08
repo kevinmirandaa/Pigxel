@@ -13,52 +13,76 @@ import {
   PrimaryButton,
   Screen,
 } from '@/design-system';
-import { useRequestPasswordReset, useResendTimer, useVerifyResetCode } from '@/features/auth';
+import {
+  CODE_TITLE,
+  RESENT_MESSAGE,
+  afterVerify,
+  backRoute,
+  codeSubtitle,
+  parsePurpose,
+  useResendCode,
+  useResendTimer,
+  useVerifyOtp,
+} from '@/features/auth';
 import { isOtpComplete } from '@/lib/otp';
+import { useSessionStore } from '@/stores';
 
+/**
+ * Pantalla del código de 6 dígitos del correo. Un solo componente para los tres propósitos (`?purpose=`):
+ * `signup` (tras Crear cuenta), `login` (tras comprobar la contraseña) y `recovery` (recuperar contraseña).
+ * Con registro e inicio de sesión, la sesión nace SOLO aquí, al verificar el código; si el usuario sale a medias
+ * no queda ninguna sesión. En modo mock el código válido es 123456.
+ */
 export default function VerifyCodeScreen() {
   const router = useRouter();
-  const { email = '' } = useLocalSearchParams<{ email?: string }>();
+  const { email = '', purpose: rawPurpose } = useLocalSearchParams<{
+    email?: string;
+    purpose?: string;
+  }>();
+  const purpose = parsePurpose(rawPurpose);
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
   const [failedCode, setFailedCode] = useState<string | null>(null);
-  const verify = useVerifyResetCode();
-  const resend = useRequestPasswordReset();
+  const verify = useVerifyOtp();
+  const resend = useResendCode();
   const timer = useResendTimer();
 
   const submit = () => {
     if (!isOtpComplete(code)) return;
     verify.mutate(
-      { email, code },
-      // Deja ver la franja de éxito un instante antes de pasar a la nueva contraseña.
+      { email, code, purpose },
       {
-        onSuccess: () => setTimeout(() => router.replace('/(auth)/new-password'), 800),
+        // Deja ver la franja de éxito un instante antes de continuar.
+        onSuccess: (session) => {
+          const next = afterVerify(purpose);
+          setTimeout(() => {
+            if (next.kind === 'route') router.replace(next.href as never);
+            else if (session) useSessionStore.getState().setSession(session);
+          }, 800);
+        },
         onError: () => setFailedCode(code),
       },
     );
   };
   const onResend = () => {
-    resend.mutate(email, {
-      onSuccess: () => {
-        timer.restart();
-        setCode('');
-        setResent(true);
+    resend.mutate(
+      { email, purpose },
+      {
+        onSuccess: () => {
+          timer.restart();
+          setCode('');
+          setResent(true);
+        },
       },
-    });
+    );
   };
-  // Cualquier fallo de verificación se muestra igual salvo la falta de conexión (no es culpa del código).
-  const verifyError = verify.error
-    ? verify.error.message.startsWith('Sin conexión')
-      ? verify.error.message
-      : 'Código incorrecto o vencido'
-    : null;
 
   return (
     <Screen background="auth" scroll avoidKeyboard>
       <AuthHeader
-        title="Ingresa el código de verificación"
-        subtitle="Hemos enviado un código de 6 dígitos a tu correo electrónico."
-        onBack={() => goBackOr(router, '/(auth)/forgot-password')}
+        title={CODE_TITLE}
+        subtitle={codeSubtitle(email)}
+        onBack={() => goBackOr(router, backRoute(purpose) as never)}
       />
       <Content style={styles.form}>
         <OtpField
@@ -77,12 +101,12 @@ export default function VerifyCodeScreen() {
         />
         <FooterLink
           prefix="¿No recibiste el código?"
-          action={timer.canResend ? 'Reenviar' : `Reenviar en ${timer.label}`}
+          action={timer.canResend ? 'Reenviar código' : `Reenviar en ${timer.label}`}
           actionEnabled={timer.canResend && !resend.isPending}
           onPress={onResend}
         />
         {resent && !resend.error ? (
-          <InlineMessage tone="success">Te enviamos un nuevo código</InlineMessage>
+          <InlineMessage tone="success">{RESENT_MESSAGE}</InlineMessage>
         ) : null}
         {resend.error ? <InlineMessage>{resend.error.message}</InlineMessage> : null}
         <View style={styles.action}>
@@ -92,7 +116,7 @@ export default function VerifyCodeScreen() {
             disabled={!isOtpComplete(code)}
             onPress={submit}
           />
-          {verifyError ? <InlineMessage>{verifyError}</InlineMessage> : null}
+          {verify.error ? <InlineMessage>{verify.error.message}</InlineMessage> : null}
         </View>
       </Content>
     </Screen>

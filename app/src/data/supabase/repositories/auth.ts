@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import type { AuthSession } from '../../models';
 import type { AuthRepository } from '../../repositories';
-import { FriendlyError, toFriendlyAuthError } from '../errors';
+import { FriendlyError, toFriendlyAuthError, toFriendlyOtpError } from '../errors';
 import type { PigxelClient } from '../types';
 
 function toAuthSession(session: Session | null): AuthSession | null {
@@ -12,6 +12,8 @@ function toAuthSession(session: Session | null): AuthSession | null {
 
 export function createAuthRepository(client: PigxelClient): AuthRepository {
   const auth = client.auth;
+  /** `true` mientras se comprueba la contraseña del inicio de sesión: los eventos de sesión se silencian. */
+  let gate = false;
 
   return {
     async getSession() {
@@ -28,11 +30,12 @@ export function createAuthRepository(client: PigxelClient): AuthRepository {
       });
       if (error) throw toFriendlyAuthError(error);
       const session = toAuthSession(data.session);
-      if (!session) {
-        // Solo ocurre si el proyecto exige confirmar el correo (aquí está desactivado).
-        throw new FriendlyError('Revisa tu correo para confirmar tu cuenta e inicia sesión.');
+      if (session) return { needsCode: false, session };
+      // Con "Confirm email" activo, un correo ya registrado no da error: devuelve un usuario sin identidades.
+      if (data.user && (data.user.identities?.length ?? 1) === 0) {
+        throw new FriendlyError('Ya existe una cuenta con ese correo');
       }
-      return session;
+      return { needsCode: true };
     },
 
     async signIn({ email, password }) {
@@ -43,16 +46,65 @@ export function createAuthRepository(client: PigxelClient): AuthRepository {
       return session;
     },
 
+    async requestLoginCode({ email, password }) {
+      const address = email.trim();
+      // Mientras se comprueba la contraseña, los eventos de sesión NO llegan a la app: la sesión que crea
+      // `signInWithPassword` se descarta enseguida y la app solo entra tras verificar el código.
+      gate = true;
+      try {
+        const { error } = await auth.signInWithPassword({ email: address, password });
+        if (error) {
+          if (error.code === 'email_not_confirmed') {
+            // La cuenta nunca confirmó su correo: se reenvía el código de confirmación en lugar del de acceso.
+            const resend = await auth.resend({ type: 'signup', email: address });
+            if (resend.error) throw toFriendlyOtpError(resend.error);
+            return 'signup';
+          }
+          throw toFriendlyAuthError(error);
+        }
+        await auth.signOut({ scope: 'local' });
+      } finally {
+        gate = false;
+      }
+      const { error } = await auth.signInWithOtp({
+        email: address,
+        options: { shouldCreateUser: false },
+      });
+      if (error) throw toFriendlyOtpError(error);
+      return 'login';
+    },
+
+    async verifyCode({ email, code, purpose }) {
+      const { data, error } = await auth.verifyOtp({
+        email: email.trim(),
+        token: code,
+        type: purpose === 'signup' ? 'signup' : 'email',
+      });
+      if (error) throw toFriendlyOtpError(error);
+      const session = toAuthSession(data.session);
+      if (!session) throw toFriendlyOtpError(null);
+      return session;
+    },
+
+    async resendCode({ email, purpose }) {
+      const address = email.trim();
+      const { error } =
+        purpose === 'signup'
+          ? await auth.resend({ type: 'signup', email: address })
+          : purpose === 'login'
+            ? await auth.signInWithOtp({ email: address, options: { shouldCreateUser: false } })
+            : await auth.resetPasswordForEmail(address);
+      if (error) throw toFriendlyOtpError(error);
+    },
+
     async signOut() {
       const { error } = await auth.signOut();
       if (error) throw toFriendlyAuthError(error);
     },
 
     /**
-     * Recuperación de contraseña (3 pasos). Implementada, pero el correo por defecto
-     * de Supabase envía un ENLACE, no el código de 6 dígitos que pide la pantalla:
-     * el flujo no se completa hasta configurar SMTP propio y la plantilla con
-     * {{ .Token }} (ver prompts/pendientes-futuros.md).
+     * Recuperación de contraseña (3 pasos). Requiere la plantilla "Reset password" con {{ .Token }} (código de 6
+     * dígitos en lugar del enlace) y SMTP propio; ver docs/cambios-v1.7.0.md.
      */
     async requestPasswordReset(email) {
       const { error } = await auth.resetPasswordForEmail(email.trim());
@@ -65,7 +117,7 @@ export function createAuthRepository(client: PigxelClient): AuthRepository {
         token: code,
         type: 'recovery',
       });
-      if (error) throw toFriendlyAuthError(error);
+      if (error) throw toFriendlyOtpError(error);
     },
 
     async updatePassword(newPassword) {
@@ -98,6 +150,7 @@ export function createAuthRepository(client: PigxelClient): AuthRepository {
     onAuthStateChange(listener) {
       // Callback síncrono (Supabase desaconseja trabajo async dentro de él).
       const { data } = auth.onAuthStateChange((_event, session) => {
+        if (gate) return;
         listener(toAuthSession(session));
       });
       return () => data.subscription.unsubscribe();

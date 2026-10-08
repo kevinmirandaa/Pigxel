@@ -1,5 +1,6 @@
-/** Cuenta regresiva del reenvío de código (lógica pura, sin React Native). */
-export const RESEND_SECONDS = 59;
+/** Cuenta regresiva (60 s) del reenvío de código (lógica pura, sin React Native). */
+/** Supabase limita el reenvío del código a ~1 por minuto. */
+export const RESEND_SECONDS = 60;
 
 /** Segundos que faltan hasta `endAt` (ms epoch); nunca negativo. Basado en el reloj, no en ticks: sobrevive a segundo plano. */
 export function remainingSeconds(endAt: number, now: number): number {

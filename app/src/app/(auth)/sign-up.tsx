@@ -13,7 +13,13 @@ import {
   PrimaryButton,
   Screen,
 } from '@/design-system';
-import { AuthField, useSignUp, signUpSchema, type SignUpInput } from '@/features/auth';
+import {
+  AuthField,
+  codeScreenParams,
+  signUpSchema,
+  useSignUp,
+  type SignUpInput,
+} from '@/features/auth';
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -23,7 +29,14 @@ export default function SignUpScreen() {
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
   const submit = handleSubmit((v) =>
-    signUp.mutate({ name: v.name, email: v.email, password: v.password }),
+    signUp.mutate(
+      { name: v.name, email: v.email, password: v.password },
+      {
+        onSuccess: (result) => {
+          if (result.needsCode) router.push(codeScreenParams(v.email.trim(), 'signup'));
+        },
+      },
+    ),
   );
 
   return (

@@ -14,17 +14,28 @@ import {
   Screen,
   TextLink,
 } from '@/design-system';
-import { AuthField, useSignIn, signInSchema, type SignInInput } from '@/features/auth';
+import {
+  AuthField,
+  codeScreenParams,
+  signInSchema,
+  useRequestLoginCode,
+  type SignInInput,
+} from '@/features/auth';
 
 export default function SignInScreen() {
   const router = useRouter();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
-  const signIn = useSignIn();
+  const signIn = useRequestLoginCode();
   const { control, handleSubmit, setFocus } = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
   });
-  const submit = handleSubmit((v) => signIn.mutate(v));
+  // Paso 1: se comprueba la contraseña y se envía el código; la sesión nace al verificarlo.
+  const submit = handleSubmit((v) =>
+    signIn.mutate(v, {
+      onSuccess: (purpose) => router.push(codeScreenParams(v.email.trim(), purpose)),
+    }),
+  );
 
   return (
     <Screen background="auth" scroll avoidKeyboard>

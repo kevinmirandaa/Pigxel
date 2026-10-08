@@ -969,25 +969,25 @@ describe('código OTP (parseo)', () => {
 });
 
 describe('cuenta regresiva del reenvío', () => {
-  it('empieza en 59 y termina en 0 (00:59 → 00:00)', () => {
+  it('empieza en 60 y termina en 0 (01:00 → 00:00)', () => {
     const t0 = 1_000_000;
     const end = countdownEnd(t0);
-    assert.equal(RESEND_SECONDS, 59);
-    assert.equal(remainingSeconds(end, t0), 59);
-    assert.equal(formatCountdown(remainingSeconds(end, t0)), '00:59');
-    assert.equal(remainingSeconds(end, t0 + 1_000), 58);
-    assert.equal(remainingSeconds(end, t0 + 58_000), 1);
-    assert.equal(remainingSeconds(end, t0 + 59_000), 0);
-    assert.equal(formatCountdown(remainingSeconds(end, t0 + 59_000)), '00:00');
+    assert.equal(RESEND_SECONDS, 60);
+    assert.equal(remainingSeconds(end, t0), 60);
+    assert.equal(formatCountdown(remainingSeconds(end, t0)), '01:00');
+    assert.equal(remainingSeconds(end, t0 + 1_000), 59);
+    assert.equal(remainingSeconds(end, t0 + 59_000), 1);
+    assert.equal(remainingSeconds(end, t0 + 60_000), 0);
+    assert.equal(formatCountdown(remainingSeconds(end, t0 + 60_000)), '00:00');
   });
   it('nunca baja de 0 aunque pase el tiempo (segundo plano)', () => {
     const end = countdownEnd(0);
     assert.equal(remainingSeconds(end, 10 * 60_000), 0);
   });
-  it('redondea hacia arriba entre ticks (58,2 s restantes → 59)', () => {
+  it('redondea hacia arriba entre ticks (59,2 s restantes → 60)', () => {
     const end = countdownEnd(0);
-    assert.equal(remainingSeconds(end, 800), 59);
-    assert.equal(remainingSeconds(end, 1_001), 58);
+    assert.equal(remainingSeconds(end, 800), 60);
+    assert.equal(remainingSeconds(end, 1_001), 59);
   });
   it('formato mm:ss', () => {
     assert.equal(formatCountdown(5), '00:05');
@@ -995,9 +995,9 @@ describe('cuenta regresiva del reenvío', () => {
     assert.equal(formatCountdown(75), '01:15');
     assert.equal(formatCountdown(-3), '00:00');
   });
-  it('un reenvío reinicia la cuenta en 59', () => {
+  it('un reenvío reinicia la cuenta en 60', () => {
     const t1 = 5_000_000;
-    assert.equal(remainingSeconds(countdownEnd(t1), t1), 59);
+    assert.equal(remainingSeconds(countdownEnd(t1), t1), 60);
   });
 });
 
@@ -2149,5 +2149,99 @@ describe('v1.5.0 · sin colores literales fuera de los tokens', () => {
         file.slice(root.length + 1),
       );
     }
+  });
+});
+
+// ───────── v1.7.0 · código OTP por correo ─────────
+import {
+  CODE_TITLE,
+  afterVerify,
+  backRoute,
+  codeScreenParams,
+  codeSubtitle,
+  maskEmail,
+  parsePurpose,
+} from '../src/features/auth/otpFlow';
+import { toFriendlyOtpError } from '../src/data/supabase/errors';
+import { MOCK_OTP_CODE } from '../src/data/mock/repositories';
+
+describe('v1.7.0 · flujo del código', () => {
+  it('enmascara el correo sin revelarlo', () => {
+    assert.equal(maskEmail('kevin@gmail.com'), 'k***@gmail.com');
+    assert.equal(maskEmail('  a@b.co '), 'a***@b.co');
+    assert.equal(maskEmail('@dominio.com'), '***@dominio.com');
+    assert.equal(maskEmail('sinarroba'), 's***');
+    assert.equal(maskEmail(''), '');
+    assert.ok(!maskEmail('kevinmirandaa04@gmail.com').includes('evinmiranda'));
+  });
+  it('subtítulo con el correo enmascarado (o genérico sin correo)', () => {
+    assert.equal(
+      codeSubtitle('kevin@gmail.com'),
+      'Te enviamos un código de 6 dígitos a k***@gmail.com.',
+    );
+    assert.equal(codeSubtitle(''), 'Te enviamos un código de 6 dígitos a tu correo.');
+    assert.equal(CODE_TITLE, 'Ingresa el código de verificación');
+  });
+  it('propósito: signup, login y recovery; lo desconocido es recovery', () => {
+    assert.equal(parsePurpose('signup'), 'signup');
+    assert.equal(parsePurpose('login'), 'login');
+    assert.equal(parsePurpose('recovery'), 'recovery');
+    assert.equal(parsePurpose(undefined), 'recovery');
+    assert.equal(parsePurpose('otro'), 'recovery');
+  });
+  it('máquina de estados: a dónde vuelve cada propósito y qué pasa al verificar', () => {
+    assert.equal(backRoute('signup'), '/(auth)/sign-up');
+    assert.equal(backRoute('login'), '/(auth)/sign-in');
+    assert.equal(backRoute('recovery'), '/(auth)/forgot-password');
+    assert.deepEqual(afterVerify('signup'), { kind: 'session' });
+    assert.deepEqual(afterVerify('login'), { kind: 'session' });
+    assert.deepEqual(afterVerify('recovery'), { kind: 'route', href: '/(auth)/new-password' });
+  });
+  it('parámetros de la pantalla del código', () => {
+    assert.deepEqual(codeScreenParams('a@b.co', 'login'), {
+      pathname: '/(auth)/verify-code',
+      params: { email: 'a@b.co', purpose: 'login' },
+    });
+  });
+  it('mapeo de errores del código a mensajes en español', () => {
+    const msg = (e: object) => toFriendlyOtpError(e).message;
+    assert.match(
+      msg({ code: 'otp_expired', message: 'Token has expired or is invalid' }),
+      /incorrecto o ya venció \(duran 1 hora\)/,
+    );
+    assert.match(msg({ message: 'Token has expired or is invalid' }), /venció/);
+    assert.match(msg({ code: 'invalid_otp', message: 'x' }), /^Código incorrecto/);
+    assert.match(msg({ message: 'OTP is invalid' }), /^Código incorrecto/);
+    assert.match(msg({ code: 'over_request_rate_limit' }), /Demasiados intentos/);
+    assert.match(msg({ status: 429, message: 'rate' }), /Demasiados intentos/);
+    assert.match(msg({ code: 'over_email_send_rate_limit' }), /hace poco/);
+    assert.match(
+      msg({ message: 'For security purposes, you can only request this after 42 seconds.' }),
+      /hace poco/,
+    );
+    assert.match(
+      msg({ name: 'AuthRetryableFetchError', message: 'Network request failed' }),
+      /Sin conexión/,
+    );
+    assert.match(msg({}), /Algo salió mal/);
+  });
+  it('mock: el código de desarrollo es 123456', async () => {
+    assert.equal(MOCK_OTP_CODE, '123456');
+    const { auth } = createMockRepositories();
+    assert.deepEqual(await auth.signUp({ name: 'A', email: 'a@b.co', password: 'x' }), {
+      needsCode: true,
+    });
+    assert.equal(await auth.requestLoginCode({ email: 'a@b.co', password: 'x' }), 'login');
+    assert.equal(await auth.getSession(), null, 'sin código no hay sesión');
+    await assert.rejects(
+      auth.verifyCode({ email: 'a@b.co', code: '000000', purpose: 'login' }),
+      /incorrecto/,
+    );
+    assert.equal(await auth.getSession(), null);
+    const session = await auth.verifyCode({ email: 'a@b.co', code: '123456', purpose: 'login' });
+    assert.equal(session.email, 'a@b.co');
+    assert.notEqual(await auth.getSession(), null);
+    await assert.rejects(auth.verifyResetCode({ email: 'a@b.co', code: '111111' }), /incorrecto/);
+    await auth.verifyResetCode({ email: 'a@b.co', code: '123456' });
   });
 });

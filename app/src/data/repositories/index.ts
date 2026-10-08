@@ -1,4 +1,6 @@
 import type {
+  OtpPurpose,
+  SignUpResult,
   Account,
   AuthSession,
   Category,
@@ -18,8 +20,29 @@ import type {
 
 export interface AuthRepository {
   getSession(): Promise<AuthSession | null>;
-  signUp(input: { name: string; email: string; password: string }): Promise<AuthSession>;
+  /**
+   * Crea la cuenta. Con "Confirm email" activo NO hay sesión hasta verificar el código (`verifyCode` con
+   * `purpose: 'signup'`); sin confirmación (pruebas antiguas) devuelve la sesión directamente.
+   */
+  signUp(input: { name: string; email: string; password: string }): Promise<SignUpResult>;
+  /**
+   * Solo contraseña, SIN código (uso interno y pruebas de integración). La app usa `requestLoginCode` + `verifyCode`.
+   */
   signIn(input: { email: string; password: string }): Promise<AuthSession>;
+  /**
+   * Inicio de sesión paso 1: comprueba correo + contraseña, DESCARTA esa sesión (local) y envía el código al correo.
+   * Devuelve el propósito del código: `login`, o `signup` si el correo aún no estaba confirmado (se reenvía el
+   * código de confirmación). Una contraseña incorrecta nunca llega a pedir código.
+   */
+  requestLoginCode(input: { email: string; password: string }): Promise<'login' | 'signup'>;
+  /** Verifica el código del correo (registro o inicio de sesión) y devuelve la sesión: recién aquí hay sesión en la app. */
+  verifyCode(input: {
+    email: string;
+    code: string;
+    purpose: Exclude<OtpPurpose, 'recovery'>;
+  }): Promise<AuthSession>;
+  /** Reenvía el código del propósito indicado (Supabase limita el reenvío a ~1 por minuto). */
+  resendCode(input: { email: string; purpose: OtpPurpose }): Promise<void>;
   signOut(): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   verifyResetCode(input: { email: string; code: string }): Promise<void>;

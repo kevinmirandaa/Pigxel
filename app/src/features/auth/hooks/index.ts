@@ -1,29 +1,36 @@
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getRepositories } from '@/data';
+import { getRepositories, type AuthSession, type OtpPurpose } from '@/data';
 import { RESEND_SECONDS, countdownEnd, formatCountdown, remainingSeconds } from '@/lib/countdown';
 import { useSessionStore } from '@/stores';
 
-/** Inicio de sesión. El guard de sesión del layout raíz lleva a Tabs al cambiar la sesión. */
-export function useSignIn() {
+/**
+ * Inicio de sesión paso 1: comprueba correo + contraseña y envía el código al correo. NO crea sesión en la app:
+ * el guard de sesión solo cambia tras verificar el código (`useVerifyOtp`).
+ */
+export function useRequestLoginCode() {
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
-      getRepositories().auth.signIn({ email, password }),
-    onSuccess: (session) => useSessionStore.getState().setSession(session),
+      getRepositories().auth.requestLoginCode({ email, password }),
   });
 }
 
-/** Registro (la confirmación de correo está apagada: entra directo). */
+/**
+ * Registro: con "Confirm email" activo no hay sesión hasta verificar el código; la pantalla navega a la del código.
+ * Si el proyecto no exige confirmar (entornos viejos), entra directo.
+ */
 export function useSignUp() {
   return useMutation({
     mutationFn: (input: { name: string; email: string; password: string }) =>
       getRepositories().auth.signUp(input),
-    onSuccess: (session) => useSessionStore.getState().setSession(session),
+    onSuccess: (result) => {
+      if (!result.needsCode) useSessionStore.getState().setSession(result.session);
+    },
   });
 }
 
-/** Pide el correo/código de recuperación. */
+/** Pide el correo/código de recuperación (resetPasswordForEmail). */
 export function useRequestPasswordReset() {
   return useMutation({
     mutationFn: (email: string) => getRepositories().auth.requestPasswordReset(email),
@@ -49,6 +56,46 @@ export function useVerifyResetCode() {
   });
 }
 
+/**
+ * Verifica el código de cualquier propósito. Registro e inicio de sesión devuelven la sesión (la pantalla la
+ * activa tras mostrar el éxito); recuperación activa la bandera `recovering` y devuelve `null`.
+ */
+export function useVerifyOtp() {
+  return useMutation({
+    mutationFn: async ({
+      email,
+      code,
+      purpose,
+    }: {
+      email: string;
+      code: string;
+      purpose: OtpPurpose;
+    }): Promise<AuthSession | null> => {
+      const { auth } = getRepositories();
+      if (purpose === 'recovery') {
+        const { setRecovering } = useSessionStore.getState();
+        setRecovering(true);
+        try {
+          await auth.verifyResetCode({ email, code });
+        } catch (error) {
+          setRecovering(false);
+          throw error;
+        }
+        return null;
+      }
+      return auth.verifyCode({ email, code, purpose });
+    },
+  });
+}
+
+/** Reenvía el código del propósito indicado. */
+export function useResendCode() {
+  return useMutation({
+    mutationFn: (input: { email: string; purpose: OtpPurpose }) =>
+      getRepositories().auth.resendCode(input),
+  });
+}
+
 /** Cambia la contraseña y cierra la sesión de recuperación: el usuario vuelve a iniciar sesión con la nueva. */
 export function useUpdatePassword() {
   return useMutation({
@@ -62,7 +109,7 @@ export function useUpdatePassword() {
 }
 
 /**
- * Cuenta regresiva del reenvío (59 → 0). Se calcula con el reloj (no con ticks), así sobrevive a segundo plano.
+ * Cuenta regresiva del reenvío (60 → 0). Se calcula con el reloj (no con ticks), así sobrevive a segundo plano.
  * `restart()` la vuelve a lanzar tras reenviar el código.
  */
 export function useResendTimer(seconds: number = RESEND_SECONDS) {

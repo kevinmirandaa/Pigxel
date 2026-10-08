@@ -8,6 +8,7 @@ import { goBackOr } from '@/core/navigation';
 import { AuthHeader, Content, InlineMessage, PrimaryButton, Screen } from '@/design-system';
 import {
   AuthField,
+  codeScreenParams,
   useRequestPasswordReset,
   forgotPasswordSchema,
   type ForgotPasswordInput,
@@ -22,7 +23,7 @@ export default function ForgotPasswordScreen() {
   });
   const submit = handleSubmit(({ email }) =>
     request.mutate(email, {
-      onSuccess: () => router.push({ pathname: '/(auth)/verify-code', params: { email } }),
+      onSuccess: () => router.push(codeScreenParams(email.trim(), 'recovery')),
     }),
   );
 
