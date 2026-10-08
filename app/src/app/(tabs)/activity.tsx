@@ -19,6 +19,7 @@ import {
   SelectionSheet,
   SwipeRow,
   Text,
+  TextLink,
   type SelectionOption,
   useColors,
 } from '@/design-system';
@@ -30,12 +31,14 @@ import {
   NO_CATEGORY,
   activityKeys,
   defaultSelectedDay,
+  ACTIVITY_PAGE_SIZE,
   filterByCategory,
   groupTransactionsByDay,
   signedAmount,
   transactionSubtitle,
   useTransactionList,
   useWeeklyActivity,
+  visibleCount,
   type ActivityMode,
 } from '@/features/transactions';
 import { formatCurrency } from '@/lib/formatCurrency';
@@ -64,10 +67,16 @@ export default function ActivityScreen() {
   const categories = useCategories();
   const delTransaction = useDeleteItem('transaction');
 
-  const groups = useMemo(
-    () => groupTransactionsByDay(filterByCategory(list.data ?? [], categoryId)),
+  // La lista se pinta por páginas (100 en 100) para que siga fluida con miles de movimientos.
+  const filterKey = `${mode}|${debounced}|${categoryId ?? ''}`;
+  const [paging, setPaging] = useState({ key: '', count: ACTIVITY_PAGE_SIZE });
+  const shown = visibleCount(paging, filterKey);
+  const filtered = useMemo(
+    () => filterByCategory(list.data ?? [], categoryId),
     [list.data, categoryId],
   );
+  const groups = useMemo(() => groupTransactionsByDay(filtered.slice(0, shown)), [filtered, shown]);
+  const hasMore = filtered.length > shown;
   const total = weekly.data?.total ?? 0;
   const isBalance = mode === 'both';
 
@@ -191,6 +200,14 @@ export default function ActivityScreen() {
                 </View>
               </View>
             ))}
+            {hasMore ? (
+              <TextLink
+                align="center"
+                onPress={() => setPaging({ key: filterKey, count: shown + ACTIVITY_PAGE_SIZE })}
+              >
+                {`Mostrar más (${filtered.length - shown})`}
+              </TextLink>
+            ) : null}
           </View>
         )}
       </Content>

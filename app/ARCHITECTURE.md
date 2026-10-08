@@ -219,3 +219,5 @@ Capas: `data/local/{driver,schema,repositories,context,runtime,activation}.ts`, 
 Nota de seguridad del OTP: es una compuerta de la app, no una barrera del servidor (ver v1.7.0).
 
 Nota (v1.8.0): el código OTP se retiró de la app; ver `docs/futuro-otp.md` (animación `OtpField` y pantalla `features/auth/future/` conservadas, tag `otp-auth-v1.7.0`).
+
+Producción y despliegue: `docs/produccion.md` (Supabase, función `delete-account`, identificadores, compilación). Auditoría y limpieza: `docs/auditoria-y-plan-de-limpieza.md`.

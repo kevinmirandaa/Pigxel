@@ -1,10 +1,17 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import * as SystemUI from 'expo-system-ui';
 
 import { env } from '@/core/config/env';
+import { ErrorScreen } from '@/core/ErrorScreen';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useSyncStore } from '@/data/local/sync/store';
 import { BootstrapScreen } from '@/features/sync';
@@ -84,4 +91,9 @@ export default function RootLayout() {
       <RootNavigator />
     </AppProviders>
   );
+}
+
+/** Si algo se rompe, en vez de una pantalla en blanco se muestra un mensaje amable con "Reintentar". */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <ErrorScreen onRetry={retry} />;
 }

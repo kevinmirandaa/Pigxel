@@ -18,6 +18,7 @@ import {
 import { maxEmojiVersion } from '../src/design-system/emoji/support';
 import { countGraphemes, isSingleEmoji, validateEmoji } from '../src/lib/emoji';
 import { toFriendlyError } from '../src/data/supabase/errors';
+import { ACTIVITY_PAGE_SIZE, visibleCount } from '../src/features/transactions/activity';
 import { pendingSignOutWarning, relativeTime, syncSubtitle } from '../src/features/sync/status';
 import {
   accountFromRow,
@@ -2023,6 +2024,7 @@ describe('v1.5.0 · sin colores literales fuera de los tokens', () => {
   const ALLOWED = new Set([
     'src/design-system/tokens/colors.ts', // la única fuente de colores
     'src/design-system/tokens/shadows.ts', // vidrio claro y oscuro (degradados medidos)
+    'src/core/ErrorScreen.tsx', // pantalla de error autónoma: sin tema ni proveedores a propósito
     'src/design-system/icons/generated.tsx', // OBSOLETO, ya no se importa
     'src/design-system/icons/iconTokens.ts', // tonos obsoletos del menú Agregar (ya no se importan)
     'src/design-system/emoji/emoji-data.json',
@@ -2172,5 +2174,54 @@ describe('v1.8.0 · estado del respaldo', () => {
     assert.equal(pendingSignOutWarning(0), null);
     assert.match(pendingSignOutWarning(1) ?? '', /1 cambio sin respaldar/);
     assert.match(pendingSignOutWarning(4) ?? '', /4 cambios sin respaldar/);
+  });
+});
+
+describe('producción · listo para instalar', () => {
+  const root = join(__dirname, '..');
+  it('Actividad se pinta por páginas y cada filtro vuelve a la primera', () => {
+    assert.equal(ACTIVITY_PAGE_SIZE, 100);
+    assert.equal(visibleCount({ key: '', count: 100 }, 'a'), 100);
+    assert.equal(visibleCount({ key: 'a', count: 300 }, 'a'), 300);
+    assert.equal(visibleCount({ key: 'a', count: 300 }, 'b'), 100, 'otro filtro: primera página');
+    assert.equal(visibleCount({ key: 'a', count: 20 }, 'a'), 100);
+  });
+  it('app.json: identificadores de iOS y Android, versión y notificaciones', () => {
+    const app = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo;
+    assert.match(app.ios.bundleIdentifier, /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/);
+    assert.match(app.android.package, /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/);
+    assert.equal(app.ios.bundleIdentifier, app.android.package);
+    assert.match(app.version, /^\d+\.\d+\.\d+$/);
+    assert.ok(app.plugins.includes('expo-notifications'));
+    assert.ok(app.plugins.includes('expo-sqlite'));
+    assert.equal(app.ios.infoPlist.ITSAppUsesNonExemptEncryption, false);
+    assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, app.version);
+  });
+  it('las rutas de desarrollo no existen en producción y hay pantalla de error global', () => {
+    const dev = readFileSync(join(root, 'src/app/_dev/_layout.tsx'), 'utf8');
+    assert.match(dev, /__DEV__/);
+    assert.match(dev, /Redirect/);
+    const layout = readFileSync(join(root, 'src/app/_layout.tsx'), 'utf8');
+    assert.match(layout, /export function ErrorBoundary/);
+    assert.ok(existsSync(join(root, 'src/core/ErrorScreen.tsx')));
+  });
+  it('la service_role vive solo en la función del servidor, nunca en la app', () => {
+    const fn = readFileSync(join(root, 'supabase/functions/delete-account/index.ts'), 'utf8');
+    assert.match(fn, /SUPABASE_SERVICE_ROLE_KEY/);
+    assert.match(fn, /auth\.getUser\(\)/, 'valida al usuario por su token');
+    const bad: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (
+          /\.(ts|tsx)$/.test(e.name) &&
+          /SERVICE_ROLE|service_role\s*[:=]/.test(readFileSync(p, 'utf8'))
+        )
+          if (!p.endsWith('client.ts')) bad.push(p);
+      }
+    };
+    walk(join(root, 'src'));
+    assert.deepEqual(bad, []);
   });
 });

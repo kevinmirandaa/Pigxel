@@ -96,3 +96,15 @@ export function filterByCategory(
 /** "Compras, 8:24 AM" (segunda línea de la fila). */
 export const transactionSubtitle = (t: Pick<Transaction, 'categoryLabel' | 'occurredAt'>): string =>
   `${t.categoryLabel}, ${formatTime(new Date(t.occurredAt))}`;
+
+/** Movimientos que se pintan de una vez en Actividad (la lista crece de 100 en 100 con "Mostrar más"). */
+export const ACTIVITY_PAGE_SIZE = 100;
+
+/** Cuántos mostrar: lo ya ampliado para ESTE filtro; con otro filtro vuelve a la primera página. */
+export function visibleCount(
+  state: { key: string; count: number },
+  key: string,
+  pageSize: number = ACTIVITY_PAGE_SIZE,
+): number {
+  return state.key === key ? Math.max(pageSize, state.count) : pageSize;
+}
