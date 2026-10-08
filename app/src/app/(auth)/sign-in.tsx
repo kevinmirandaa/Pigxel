@@ -12,7 +12,6 @@ import {
   InlineMessage,
   PrimaryButton,
   Screen,
-  TextLink,
 } from '@/design-system';
 import { AuthField, signInSchema, useSignIn, type SignInInput } from '@/features/auth';
 
@@ -64,9 +63,6 @@ export default function SignInScreen() {
             returnKeyType="done"
             onSubmitEditing={submit}
           />
-          <TextLink onPress={() => router.push('/(auth)/forgot-password')}>
-            Olvidé mi contraseña
-          </TextLink>
         </View>
         <View style={styles.action}>
           <PrimaryButton label="Iniciar sesión" loading={signIn.isPending} onPress={submit} />
@@ -86,7 +82,6 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   form: { marginTop: 32, gap: 24 },
-  // El enlace va a 17 pt bajo el campo (Figma: 379 → 396).
   passwordBlock: { gap: 16 },
   action: { marginTop: 8, gap: 12 },
   footer: { marginTop: 'auto', paddingTop: 24, paddingBottom: 8 },

@@ -30,3 +30,5 @@ modo parcial (sin migración) y está listo para el flujo completo.
 - Requiere **Confirm email = APAGADO** en Supabase. Si algún día se activa, el registro vuelve a mostrar la pantalla del código (se conserva ese camino).
 - El código por correo queda solo para **recuperar contraseña** (`verify-code?purpose=recovery`) y necesita SMTP funcionando.
 - `requestLoginCode` y el propósito `login` siguen en la capa de datos (probados) pero la app ya no los usa.
+- **Contraseña olvidada:** se quitó el enlace "Olvidé mi contraseña" (decisión del cliente). El dueño del proyecto la restablece a mano en Supabase. Las pantallas `forgot-password`, `verify-code` y `new-password` siguen en el código (sin enlace desde la app) por si se reactiva. SQL de restablecimiento (SQL Editor; sin probar aquí):
+  `update auth.users set encrypted_password = crypt('NuevaClave123', gen_salt('bf')), updated_at = now() where email = 'persona@correo.com';`
