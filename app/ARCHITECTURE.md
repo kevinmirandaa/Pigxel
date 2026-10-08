@@ -58,7 +58,7 @@ Todo se obtiene con `getRepositories()` (mock o Supabase según `EXPO_PUBLIC_DAT
 | Límite (Ajustes)             | `settings.updateSettings({ spendingLimit })` y `transactions.getSpentInPeriod('weekly' \| 'monthly')`                                                                                                                            |
 | Auth / Ajustes               | `auth.*` (incluye `changePassword`), `settings.getProfile/updateProfile/getSettings/updateSettings`                                                                                                                              |
 
-Cosas a recordar: los errores de los repositorios ya vienen en español (`error.message` se muestra tal cual). `nextChargeAt` es ISO de la medianoche LOCAL (usar `new Date(...)` + `formatShortDate`). Un ingreso sin categoría se rotula "Ingreso" y un gasto sin categoría "Sin categoría". Datos de demo para ver la app con contenido: `SEED_EMAIL=… SEED_PASSWORD=… npm run seed:demo` (`-- --reset` borra solo los datos financieros de ese usuario).
+Cosas a recordar: los errores de los repositorios ya vienen en español (`error.message` se muestra tal cual). `nextChargeAt` es ISO de la medianoche LOCAL (usar `new Date(...)` + `formatShortDate`). Un ingreso sin categoría se rotula "Ingreso" y un gasto sin categoría "Sin categoría".
 
 ## Autenticación (Fase 7 · lote 7.1)
 
@@ -82,7 +82,7 @@ El Figma mide 402 pt, pero la app debe verse bien de 360 a 440 pt (y en iPad, co
 `src/app/_dev/gallery.tsx` muestra TODOS los componentes del design-system y sus estados, rotulados, para compararlos con `design-spec/app-screens/`. Solo existe con `__DEV__` (en producción redirige a `/`) y no está enlazada en la navegación normal.
 
 - **Abrirla en Expo Go:** al iniciar la app en desarrollo aparece un lanzador con "Galería de componentes" (en `src/app/index.tsx`). Para saltarlo, `EXPO_PUBLIC_SKIP_DEV_LAUNCHER=true` en `.env`. También por enlace: `exp://<ip>:8081/--/_dev/gallery`.
-- Los componentes y sus medidas están documentados en `docs/fidelity-components.md`; las medidas y colores se regeneran con `npm run measure` (`docs/measurements.md`).
+- Los componentes y sus medidas están documentados en `docs/fidelity-components.md`, y las medidas del Figma en `docs/measurements.md` (herramienta de extracción retirada).
 - **Selector de ancho:** la galería permite simular 360 / 375 / 390 / 402 / 430 pt (o el real) sin cambiar de teléfono.
 - Íconos: catálogo en `src/design-system/icons/lucide.tsx`; `docs/fidelity-iconos.md` (`npm run docs:icons`). Los SVG monocromos antiguos del Figma se retiraron de la app (siguen en `design-spec/` y en el tag `v1.0.0`).
 

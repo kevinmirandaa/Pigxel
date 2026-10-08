@@ -48,12 +48,10 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
-    "@types/pngjs": "^6.0.5",
     "@types/react": "~19.2.2",
     "emojibase-data": "^17.0.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
-    "pngjs": "^7.0.0",
     "prettier": "^3.9.9",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3"
@@ -71,9 +69,7 @@
     "test:local": "tsx --test scripts/local-data.test.ts",
     "test:sync-flow": "tsx --env-file=.env --env-file-if-exists=.env.test scripts/test-sync-flow.ts",
     "test:supabase-data": "tsx --env-file=.env --env-file-if-exists=.env.test scripts/test-supabase-data.ts",
-    "seed:demo": "tsx --env-file=.env scripts/seed-demo.ts",
     "test:supabase-extra": "tsx --env-file=.env --env-file-if-exists=.env.test scripts/test-supabase-extra.ts",
-    "measure": "tsx scripts/extract-measurements.ts",
     "responsive-check": "tsx scripts/responsive-check.ts",
     "docs:icons": "tsx scripts/build-icon-docs.ts",
     "test:forms-flow": "tsx --env-file=.env --env-file-if-exists=.env.test scripts/test-forms-flow.ts",

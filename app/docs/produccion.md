@@ -2,7 +2,7 @@
 
 ## Qué hay que activar en Supabase (una vez)
 
-1. **SQL pendiente:** `supabase/PENDIENTE-APLICAR.sql` (emoji propio por movimiento + columnas de sincronización). Aditivo e idempotente.
+1. **SQL:** ya aplicado (emoji propio por movimiento + columnas de sincronización); las migraciones están en `supabase/migrations/`.
 2. **Confirm email: APAGADO** (la app crea la cuenta y entra directo; no usa código).
 3. **OAuth Server: apagado** (no se usa).
 4. **Función `delete-account`** (para "Eliminar cuenta"): código en `supabase/functions/delete-account/index.ts`.
