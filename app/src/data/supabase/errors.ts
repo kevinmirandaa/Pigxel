@@ -38,6 +38,8 @@ const BY_CODE: Record<string, string> = {
 
 const GENERIC = 'Algo salió mal. Intenta de nuevo.';
 const OFFLINE = 'Sin conexión. Revisa tu internet e intenta de nuevo.';
+const EMAIL_SEND_FAILED =
+  'No pudimos enviar el correo con tu código. Inténtalo de nuevo en unos minutos.';
 
 /**
  * `overrides` permite que cada repositorio dé un mensaje más preciso para un código
@@ -51,6 +53,8 @@ export function toFriendlyError(err: unknown, overrides: Record<string, string> 
   if (e.code && BY_CODE[e.code]) return new FriendlyError(BY_CODE[e.code] as string);
 
   const message = e.message ?? '';
+  // Supabase no pudo ENVIAR el correo (SMTP mal configurado o rechazado): no es un problema de internet del usuario.
+  if (/error sending .*email/i.test(message)) return new FriendlyError(EMAIL_SEND_FAILED);
   if (
     e.name === 'AuthRetryableFetchError' ||
     /network request failed|fetch failed|failed to fetch|network error/i.test(message)

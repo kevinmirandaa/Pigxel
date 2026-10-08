@@ -2245,3 +2245,23 @@ describe('v1.7.0 · flujo del código', () => {
     await auth.verifyResetCode({ email: 'a@b.co', code: '123456' });
   });
 });
+
+describe('v1.7.0 · errores de correo', () => {
+  it('un fallo al enviar el correo no se presenta como falta de internet', () => {
+    const sendFailure = {
+      name: 'AuthRetryableFetchError',
+      status: 500,
+      message: 'Error sending magic link email',
+    };
+    assert.match(toFriendlyError(sendFailure).message, /No pudimos enviar el correo/);
+    assert.match(
+      toFriendlyError({ ...sendFailure, message: 'Error sending recovery email' }).message,
+      /No pudimos enviar el correo/,
+    );
+    assert.match(
+      toFriendlyError({ name: 'AuthRetryableFetchError', message: 'Network request failed' })
+        .message,
+      /Sin conexión/,
+    );
+  });
+});
