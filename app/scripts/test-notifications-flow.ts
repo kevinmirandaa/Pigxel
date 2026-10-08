@@ -2,19 +2,22 @@
  * Integración REAL (v1.3.0): pagar suscripción (markPaid) y abonar a objetivos (contribute) con los repositorios
  * reales. Uso: npm run test:notifications-flow · Crea un usuario @pigxel-test.dev (purgar desde el panel).
  */
-import { createClient } from '@supabase/supabase-js';
 
-import type { Database } from '../src/data/supabase/database.types';
-import { createRepositoriesFromClient } from '../src/data/supabase/factory';
+import {
+  registerCleanup,
+  requireTestUsers,
+  resetUserData,
+  runCleanup,
+  signInTestUser,
+  snapshotProfile,
+} from './lib/test-users';
 import { createGoalSchema } from '../src/features/goals/schemas';
 import { createSubscriptionSchema } from '../src/features/subscriptions/schemas';
 import { firstChargeDate } from '../src/features/subscriptions/firstCharge';
 import { buildInbox } from '../src/features/notifications/inbox';
 import { toLocalDateString } from '../src/lib/planPeriod';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL as string;
-const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY as string;
-if (!url || !key) throw new Error('Falta EXPO_PUBLIC_SUPABASE_URL / ANON_KEY en .env');
+requireTestUsers(['A']);
 
 let failures = 0;
 let step = 0;
@@ -25,16 +28,11 @@ function check(label: string, ok: boolean, detail = '') {
 }
 
 async function main() {
-  const client = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const repos = createRepositoriesFromClient(client);
-  const stamp = Date.now();
-  await repos.auth.signUp({
-    name: 'Usuario Avisos',
-    email: `qa-notif-${stamp}@pigxel-test.dev`,
-    password: 'Pigxel-Test-1234',
-  });
+  const A = await signInTestUser('A');
+  const { client, repos } = A;
+  const baseline = await snapshotProfile(A);
+  registerCleanup([A], { A: baseline });
+  await resetUserData(A, baseline); // empieza como un usuario recién creado
 
   const today = new Date();
   const todayKey = toLocalDateString(today);
@@ -134,14 +132,15 @@ async function main() {
     (await repos.accounts.getTotalBalance()) === 0,
   );
 
-  await repos.auth.signOut();
+  await runCleanup();
   console.log(
-    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuario: qa-notif-${stamp}@pigxel-test.dev`,
+    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuario fijo A (datos limpiados)`,
   );
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error('💥 Error inesperado:', e);
+  await runCleanup();
   process.exit(1);
 });

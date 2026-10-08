@@ -2,15 +2,23 @@
  * Integración REAL (lote 7.4): perfil, moneda, límite, notificaciones y cambio de contraseña con los repositorios reales.
  * Uso: npm run test:settings-flow  ·  Crea un usuario @pigxel-test.dev (purgar desde el panel).
  */
-import { createClient } from '@supabase/supabase-js';
 
-import type { Database } from '../src/data/supabase/database.types';
-import { createRepositoriesFromClient } from '../src/data/supabase/factory';
+import {
+  newClient,
+  registerCleanup,
+  requireTestUsers,
+  resetUserData,
+  runCleanup,
+  signInTestUser,
+  snapshotProfile,
+} from './lib/test-users';
 import { changePasswordSchema, limitSchema, profileSchema } from '../src/features/settings/schemas';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL as string;
-const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY as string;
-if (!url || !key) throw new Error('Falta EXPO_PUBLIC_SUPABASE_URL / ANON_KEY en .env');
+requireTestUsers(['A']);
+
+/** La contraseña NUEVA que se prueba (se restaura a la original al terminar). */
+const NEW_PASSWORD = 'Nueva-Clave-1';
+let rotated: { email: string; original: string } | null = null;
 
 let failures = 0;
 let step = 0;
@@ -21,14 +29,13 @@ function check(label: string, ok: boolean, detail = '') {
 }
 
 async function main() {
-  const client = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const repos = createRepositoriesFromClient(client);
-  const stamp = Date.now();
-  const email = `qa-settings-${stamp}@pigxel-test.dev`;
-  const oldPassword = 'Pigxel-Test-1234';
-  await repos.auth.signUp({ name: 'Usuario Ajustes', email, password: oldPassword });
+  const A = await signInTestUser('A');
+  const { repos } = A;
+  const email = A.email;
+  const oldPassword = A.password;
+  const baseline = await snapshotProfile(A);
+  registerCleanup([A], { A: baseline });
+  await resetUserData(A, baseline);
 
   // Perfil (valores validados con el mismo esquema que la pantalla)
   const p = profileSchema.parse({
@@ -109,9 +116,10 @@ async function main() {
       repeatPassword: 'Nueva-Clave-1',
     }).success,
   );
-  await repos.auth.changePassword({ currentPassword: oldPassword, newPassword: 'Nueva-Clave-1' });
+  await repos.auth.changePassword({ currentPassword: oldPassword, newPassword: NEW_PASSWORD });
+  rotated = { email, original: oldPassword };
   await repos.auth.signOut();
-  const back = await repos.auth.signIn({ email, password: 'Nueva-Clave-1' });
+  const back = await repos.auth.signIn({ email, password: NEW_PASSWORD });
   check('inicia sesión con la contraseña nueva', back.email === email);
   let old = false;
   await repos.auth.signOut();
@@ -122,12 +130,26 @@ async function main() {
     old = false;
   }
   check('la contraseña vieja ya no funciona', !old);
+  // Restaura la contraseña original del usuario fijo.
+  await repos.auth.signIn({ email, password: NEW_PASSWORD });
+  await repos.auth.changePassword({ currentPassword: NEW_PASSWORD, newPassword: oldPassword });
+  rotated = null;
+  await runCleanup();
 
-  console.log(`\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuario: ${email}`);
+  console.log(
+    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuario fijo A (datos limpiados)`,
+  );
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error('💥 Error inesperado:', e);
+  if (rotated) {
+    // Falló con la contraseña cambiada: devolverla para no dejar al usuario fijo inutilizable.
+    const c = newClient();
+    await c.auth.signInWithPassword({ email: rotated.email, password: NEW_PASSWORD });
+    await c.auth.updateUser({ password: rotated.original });
+  }
+  await runCleanup();
   process.exit(1);
 });

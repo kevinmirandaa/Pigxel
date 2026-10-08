@@ -45,3 +45,6 @@ example
 # local env (secrets)
 .env
 .env.local
+
+# usuarios de prueba fijos (contraseñas)
+.env.test

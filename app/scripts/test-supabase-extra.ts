@@ -3,32 +3,24 @@
  * Prueba de integración REAL (etapa 3): suscripciones, objetivos, gasto del periodo, resumen de
  * inicio, seed de demo, RLS y flujo completo de Consultar con datos reales.
  * Uso: npm run test:supabase-extra
- * Los usuarios de prueba quedan en Auth (no hay service_role): purgar desde el panel.
+ * Usa los dos usuarios fijos de `.env.test` (A y B; "C" vacío es A tras limpiarlo) y limpia sus datos.
  */
-import { createClient } from '@supabase/supabase-js';
-
-import type { Database } from '../src/data/supabase/database.types';
-import { createRepositoriesFromClient } from '../src/data/supabase/factory';
 import { getHomeSummary } from '../src/features/accounts/homeSummary';
 import { computeConsult } from '../src/features/consult/calc';
 import { getConsultContext } from '../src/features/consult/context';
 import { addPlanPeriod, toLocalDateString } from '../src/lib/planPeriod';
 import { seedDemo } from './lib/seed-demo';
+import {
+  registerCleanup,
+  requireTestUsers,
+  resetUserData,
+  runCleanup,
+  signInTestUser,
+  snapshotProfile,
+  type TestUser,
+} from './lib/test-users';
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Falta ${name} en .env`);
-  return value;
-}
-const url = requireEnv('EXPO_PUBLIC_SUPABASE_URL');
-const key = requireEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY');
-
-function user() {
-  const client = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  return { client, repos: createRepositoriesFromClient(client) };
-}
+requireTestUsers(['A', 'B']);
 
 let failures = 0;
 let step = 0;
@@ -50,14 +42,15 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const ymd = (iso: string) => toLocalDateString(new Date(iso));
 
 async function main() {
-  const stamp = Date.now();
-  const password = 'Pigxel-Test-1234';
-  const mail = (tag: string) => `qa-extra-${tag}-${stamp}@pigxel-test.dev`;
+  const A: TestUser = await signInTestUser('A');
+  const B: TestUser = await signInTestUser('B');
+  const baselines = { A: await snapshotProfile(A), B: await snapshotProfile(B) };
+  registerCleanup([A, B], baselines);
+  await resetUserData(A, baselines.A);
+  await resetUserData(B, baselines.B);
 
   // ───────────── Usuario A: suscripciones, objetivos, periodo, inicio y Consultar ─────────────
-  const A = user();
-  await A.repos.auth.signUp({ name: 'Usuario Extra', email: mail('a'), password });
-  check('signUp usuario A', (await A.repos.auth.getSession()) !== null);
+  check('sesión del usuario A', (await A.repos.auth.getSession()) !== null);
 
   // Suscripciones
   const sub = A.repos.subscriptions;
@@ -304,11 +297,7 @@ async function main() {
     'límite apagado → nunca avisa',
     !computeConsult({ balance: off.balance, amount: 99_999, limit: off.limit }).exceeds,
   );
-  await A.repos.auth.signOut();
-
   // ───────────── Usuario B: seed de demo ─────────────
-  const B = user();
-  await B.repos.auth.signUp({ name: 'Usuario Seed', email: mail('b'), password });
   const first = await seedDemo({ client: B.client, repos: B.repos });
   check(
     'seed: cargó la demo',
@@ -449,9 +438,10 @@ async function main() {
     (await B.repos.accounts.getTotalBalance()) === 698_150,
   );
 
-  // ───────────── Usuario C: RLS ─────────────
-  const C = user();
-  await C.repos.auth.signUp({ name: 'Usuario C', email: mail('c'), password });
+  // ───────────── Usuario "C" vacío (A tras limpiarlo): RLS frente a los datos de B ─────────────
+  await resetUserData(A, baselines.A);
+  const C: TestUser = await signInTestUser('A');
+  registerCleanup([A, B, C], baselines);
   const cSummary = await getHomeSummary(C.repos);
   check(
     'C (usuario vacío) no ve datos de A ni B',
@@ -490,15 +480,15 @@ async function main() {
     leakInsert?.code ?? 'sin error',
   );
 
-  await B.repos.auth.signOut();
-  await C.repos.auth.signOut();
+  await runCleanup();
   console.log(
-    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuarios de prueba: qa-extra-{a,b,c}-${stamp}@pigxel-test.dev`,
+    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuarios fijos A y B (datos limpiados)`,
   );
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error('💥 Error inesperado:', e);
+  await runCleanup();
   process.exit(1);
 });

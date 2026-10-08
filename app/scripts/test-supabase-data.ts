@@ -2,30 +2,25 @@
  * Prueba de integración REAL (etapa 2): cuentas, categorías y movimientos con emojis.
  * Uso: npm run test:supabase-data
  * Cliente de Node en memoria + repositorios reales contra el proyecto de .env.
- * Los usuarios de prueba quedan en Auth (no hay service_role): purgar desde el panel.
+ * Usa los dos usuarios fijos de `.env.test` (A y B), limpia sus datos al empezar y al terminar.
  */
-import { createClient } from '@supabase/supabase-js';
-
-import type { Database } from '../src/data/supabase/database.types';
 import { createAccountRepository } from '../src/data/supabase/repositories/accounts';
 import { createAuthRepository } from '../src/data/supabase/repositories/auth';
 import { createCategoryRepository } from '../src/data/supabase/repositories/categories';
 import { createTransactionRepository } from '../src/data/supabase/repositories/transactions';
 import { weekdayIndex } from '../src/data/supabase/week';
 import { validateEmoji } from '../src/lib/emoji';
+import {
+  registerCleanup,
+  requireTestUsers,
+  resetUserData,
+  runCleanup,
+  signInTestUser,
+  snapshotProfile,
+  type TestUser,
+} from './lib/test-users';
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Falta ${name} en .env`);
-  return value;
-}
-const url = requireEnv('EXPO_PUBLIC_SUPABASE_URL');
-const key = requireEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY');
-
-const newClient = () =>
-  createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
+requireTestUsers(['A', 'B']);
 
 let failures = 0;
 let step = 0;
@@ -50,14 +45,13 @@ const identical = (a: string, b: string) =>
 const money = (n: number) => `¢${n.toLocaleString('es-CR')}`;
 
 interface Session {
-  client: ReturnType<typeof newClient>;
+  client: TestUser['client'];
   auth: ReturnType<typeof createAuthRepository>;
   accounts: ReturnType<typeof createAccountRepository>;
   categories: ReturnType<typeof createCategoryRepository>;
   transactions: ReturnType<typeof createTransactionRepository>;
 }
-function session(): Session {
-  const client = newClient();
+function sessionOf(client: TestUser['client']): Session {
   return {
     client,
     auth: createAuthRepository(client),
@@ -68,18 +62,17 @@ function session(): Session {
 }
 
 async function main() {
-  const stamp = Date.now();
-  const password = 'Pigxel-Test-1234';
-  const A = session();
-  const B = session();
+  const UA = await signInTestUser('A');
+  const UB = await signInTestUser('B');
+  const A = sessionOf(UA.client);
+  const B = sessionOf(UB.client);
+  const baselines = { A: await snapshotProfile(UA), B: await snapshotProfile(UB) };
+  registerCleanup([UA, UB], baselines);
+  await resetUserData(UA, baselines.A);
+  await resetUserData(UB, baselines.B);
 
-  // 1. Usuario A
-  await A.auth.signUp({
-    name: 'Usuario Datos',
-    email: `qa-data-${stamp}@pigxel-test.dev`,
-    password,
-  });
-  check('signUp usuario A', (await A.auth.getSession()) !== null);
+  // 1. Usuario A (fijo y confirmado)
+  check('sesión del usuario A', (await A.auth.getSession()) !== null);
 
   // 2. Categorías por defecto: 8, con emoji válido, orden alfabético
   const defaults = await A.categories.list();
@@ -331,7 +324,6 @@ async function main() {
   );
 
   // 10. Usuario B: aislamiento total
-  await B.auth.signUp({ name: 'Usuario B', email: `qa-data-b-${stamp}@pigxel-test.dev`, password });
   const bAcc = await B.accounts.create({ name: 'Cuenta B', icon: '💳', initialAmount: 1_000 });
   check(
     'B no ve cuentas de A (solo la suya)',
@@ -378,15 +370,15 @@ async function main() {
     (await A.transactions.list({ limit: 50 })).length === 5,
   );
 
-  await A.auth.signOut();
-  await B.auth.signOut();
+  await runCleanup();
   console.log(
-    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuarios de prueba: qa-data-${stamp}@…, qa-data-b-${stamp}@… (@pigxel-test.dev)`,
+    `\n${failures === 0 ? '🎉 Todo OK' : `⚠️ ${failures} fallo(s)`} · usuarios fijos A y B (datos limpiados)`,
   );
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error('💥 Error inesperado:', e);
+  await runCleanup();
   process.exit(1);
 });
