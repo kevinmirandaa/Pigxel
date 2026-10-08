@@ -1,5 +1,6 @@
 // design-spec: app-screens/auth-bienvenida.png · screens/auth-bienvenida.png
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import welcomeBg from '@/assets/backgrounds/welcome-bg.png';
 import {
   Content,
+  ForceScheme,
   MAX_SCREEN_WIDTH,
   PrimaryButton,
   Text,
@@ -16,8 +18,20 @@ import {
 } from '@/design-system';
 import { useMemo } from 'react';
 
-/** Bienvenida: fondo a pantalla completa, título en tres tonos y dos botones (margen 51). */
+/**
+ * Bienvenida: fondo a pantalla completa, título en tres tonos y dos botones (margen 51). La imagen de fondo es clara,
+ * así que esta pantalla SIEMPRE usa los colores del tema claro (sin capa oscura), también con la app en oscuro.
+ */
 export default function WelcomeScreen() {
+  return (
+    <ForceScheme scheme="light">
+      <StatusBar style="dark" />
+      <WelcomeContent />
+    </ForceScheme>
+  );
+}
+
+function WelcomeContent() {
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
@@ -30,10 +44,6 @@ export default function WelcomeScreen() {
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         accessibilityIgnoresInvertColors
-      />
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.welcomeScrim }]}
       />
       <View
         style={[

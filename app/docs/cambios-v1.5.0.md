@@ -28,3 +28,5 @@ Mismas claves en ambos esquemas; valores claros idénticos a v1.4.0; contraste W
 - **Transiciones en oscuro:** tema de navegación (`ThemeProvider` de expo-router) con los colores de la app, fondo de la raíz y de la ventana nativa (`expo-system-ui`) y `contentStyle` en el Stack de `add/` y `notifications/`: ya no asoman bordes claros al cambiar de pantalla.
 - **Notificaciones:** cada aviso lleva una campana y se abre a su detalle (`notifications/[id]`); el botón **Pagar** está dentro del detalle de las suscripciones. La lista empieza 24 pt bajo la cabecera.
 - **Idioma:** solo Español (se retiraron English, Português, Français y Deutsch hasta tener traducciones).
+
+- **Bienvenida siempre original:** sin capa oscura en ningún tema; la pantalla usa los colores del tema claro (`ForceScheme`) y la barra de estado oscura. Se elimina el token `welcomeScrim`.

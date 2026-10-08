@@ -1,6 +1,6 @@
 # Tema oscuro (v1.5.0)
 
-El modo CLARO no cambió: `scripts/fixtures/colors-v1.4.0.json` congela los valores de v1.4.0 y una prueba unitaria exige que `lightColors` los conserve idénticos. Los tokens nuevos (`ink`, `field`, `sheet`, `grabber`, `tooltipText`, `backdrop`, `otpError`, `searchIcon`, `chartGrid`, `chartAxis`, `chartFill`, `chartDot`, `chartDotRing`, `badge`, `badgeRing`, `onDestructive`, `knobShadow`, `welcomeScrim`) valen en claro exactamente lo que antes estaba escrito a mano en cada componente.
+El modo CLARO no cambió: `scripts/fixtures/colors-v1.4.0.json` congela los valores de v1.4.0 y una prueba unitaria exige que `lightColors` los conserve idénticos. Los tokens nuevos (`ink`, `field`, `sheet`, `grabber`, `tooltipText`, `backdrop`, `otpError`, `searchIcon`, `chartGrid`, `chartAxis`, `chartFill`, `chartDot`, `chartDotRing`, `badge`, `badgeRing`, `onDestructive`, `knobShadow`) valen en claro exactamente lo que antes estaba escrito a mano en cada componente.
 
 ## Cómo funciona
 
@@ -70,7 +70,6 @@ El modo CLARO no cambió: `scripts/fixtures/colors-v1.4.0.json` congela los valo
 | `badgeRing`         | `#FFFFFF`           | `#000000`          |       |
 | `onDestructive`     | `#FFFFFF`           | `#FFFFFF`          | igual |
 | `knobShadow`        | `rgba(0,0,0,0.15)`  | `rgba(0,0,0,0.4)`  |       |
-| `welcomeScrim`      | `rgba(0,0,0,0)`     | `rgba(0,0,0,0.82)` |       |
 
 Notas de la paleta: fondo negro puro, tarjetas `#1C1C1E`, campos y cajas `#2C2C2E`, divisores `#38383A`; el "negro de marca" (botón primario, subrayado, cursor, íconos) pasa a blanco con texto negro (`ink`, `buttonPrimary*`); rojo, verde y azul son los de iOS en oscuro (`#FF453A`, `#30D158`, `#0A84FF`). Contraste de los pares clave ≥ 4,5:1, comprobado por una prueba (`contrastRatio`).
 
@@ -83,7 +82,7 @@ Una prueba falla si aparece un color literal en `src` salvo en: `tokens/colors.t
 - `StatusBar`: texto claro en oscuro. Fondo de navegación (`Stack`) con `colors.bg` en la raíz; las capas de Ajustes, pestañas y auth ya leen `useColors()`.
 - Teclado: `keyboardAppearance` en todos los campos (formularios, buscador, Consultar, selector de emoji).
 - `app.json`: `userInterfaceStyle: "automatic"`.
-- Bienvenida: la imagen de fondo se conserva; en oscuro lleva una capa `welcomeScrim` (negro 82 %) para que el título blanco se lea. En claro no hay capa.
+- Bienvenida: la imagen de fondo es clara y SIEMPRE se muestra original, sin capa oscura; la pantalla fuerza los colores del tema claro (`ForceScheme`) y la barra de estado oscura, también con la app en oscuro.
 - `RefreshControl` con `tintColor`, `ActivityIndicator` ya usaba tokens.
 
 ## Revisión por pantalla (código; no se vio en un dispositivo)

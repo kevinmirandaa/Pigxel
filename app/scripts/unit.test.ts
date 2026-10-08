@@ -2066,7 +2066,6 @@ describe('v1.5.0 · esquemas de color', () => {
     assert.equal(l.searchIcon, '#5E5E5F');
     assert.equal(l.chartGrid, '#E4E4E4');
     assert.equal(l.chartAxis, '#D9D9D9');
-    assert.equal(l.welcomeScrim, 'rgba(0,0,0,0)');
   });
   it('contraste mínimo 4,5:1 en los pares texto/fondo clave del oscuro', () => {
     const d = darkColors;

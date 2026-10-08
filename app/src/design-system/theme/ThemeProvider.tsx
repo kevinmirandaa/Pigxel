@@ -36,3 +36,12 @@ export function ThemeProvider({
 export const useTheme = (): Theme => useContext(ThemeContext);
 export const useColors = (): Colors => useContext(ThemeContext).colors;
 export const useColorSchemeName = (): ColorScheme => useContext(ThemeContext).scheme;
+
+/**
+ * Fuerza un esquema para una sola pantalla (p. ej. la bienvenida, cuya imagen de fondo es clara en ambos temas).
+ * Solo cambia los colores que leen los componentes: no toca el esquema nativo del sistema ni la preferencia guardada.
+ */
+export function ForceScheme({ scheme, children }: { scheme: ColorScheme; children: ReactNode }) {
+  const value = useMemo<Theme>(() => ({ scheme, colors: colorSchemes[scheme] }), [scheme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
