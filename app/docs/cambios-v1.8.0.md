@@ -28,7 +28,6 @@ modo parcial (sin migración) y está listo para el flujo completo.
 
 - Decisión del cliente (app sencilla): **crear cuenta** y **iniciar sesión** entran directo con correo y contraseña (`useSignIn`). **Cambiar contraseña** desde Ajustes no pide código.
 - Requiere **Confirm email = APAGADO** en Supabase. Si algún día se activa, el registro vuelve a mostrar la pantalla del código (se conserva ese camino).
-- El código por correo queda solo para **recuperar contraseña** (`verify-code?purpose=recovery`) y necesita SMTP funcionando.
-- `requestLoginCode` y el propósito `login` siguen en la capa de datos (probados) pero la app ya no los usa.
-- **Contraseña olvidada:** se quitó el enlace "Olvidé mi contraseña" (decisión del cliente). El dueño del proyecto la restablece a mano en Supabase. Las pantallas `forgot-password`, `verify-code` y `new-password` siguen en el código (sin enlace desde la app) por si se reactiva. SQL de restablecimiento (SQL Editor; sin probar aquí):
+- El código OTP se **eliminó de la app y de la capa de datos**; su animación y su pantalla se guardaron (`OtpField`, `features/auth/future/`), y la implementación completa quedó en el tag `otp-auth-v1.7.0`. Ver `docs/futuro-otp.md`.
+- **Contraseña olvidada:** se quitó el enlace "Olvidé mi contraseña" (decisión del cliente). El dueño del proyecto la restablece a mano en Supabase. Las rutas `forgot-password`, `verify-code` y `new-password` se eliminaron. SQL de restablecimiento (SQL Editor; sin probar aquí):
   `update auth.users set encrypted_password = crypt('NuevaClave123', gen_salt('bf')), updated_at = now() where email = 'persona@correo.com';`

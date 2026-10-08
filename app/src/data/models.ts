@@ -24,12 +24,6 @@ export type LimitPeriod = 'weekly' | 'monthly';
 /** Periodo en que se mide el gasto contra el límite. */
 export type SpendingPeriod = LimitPeriod;
 
-/** Para qué se pide el código de 6 dígitos del correo. */
-export type OtpPurpose = 'signup' | 'login' | 'recovery';
-
-/** Resultado de crear cuenta: con "Confirm email" activo hay que verificar el código antes de tener sesión. */
-export type SignUpResult = { needsCode: true } | { needsCode: false; session: AuthSession };
-
 export interface AuthSession {
   userId: Id;
   email: string;

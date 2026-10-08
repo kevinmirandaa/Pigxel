@@ -55,14 +55,7 @@ import type { Repositories } from '../src/data/repositories';
 import { monotonePath } from '../src/design-system/components/lineChartMath';
 import { lightColors as colors } from '../src/design-system/tokens/colors';
 import { layout } from '../src/design-system/tokens/spacing';
-import {
-  authPasswordSchema,
-  forgotPasswordSchema,
-  newPasswordSchema,
-  signInSchema,
-  signUpSchema,
-  verifyCodeSchema,
-} from '../src/features/auth/schemas';
+import { authPasswordSchema, signInSchema, signUpSchema } from '../src/features/auth/schemas';
 import {
   RESEND_SECONDS,
   countdownEnd,
@@ -921,29 +914,6 @@ describe('esquemas de autenticación', () => {
     assert.equal(signInSchema.safeParse({ email: 'a@b.co', password: '' }).success, false);
     assert.equal(signInSchema.safeParse({ email: 'mal', password: 'x' }).success, false);
   });
-  it('recuperar contraseña: solo correo', () => {
-    assert.equal(forgotPasswordSchema.safeParse({ email: 'a@b.co' }).success, true);
-    assert.equal(forgotPasswordSchema.safeParse({ email: '' }).success, false);
-  });
-  it('nueva contraseña: mismas reglas y confirmación', () => {
-    assert.equal(
-      newPasswordSchema.safeParse({ password: 'Nueva1234', confirmPassword: 'Nueva1234' }).success,
-      true,
-    );
-    assert.equal(
-      newPasswordSchema.safeParse({ password: 'Nueva1234', confirmPassword: 'Nueva12345' }).success,
-      false,
-    );
-    assert.equal(
-      newPasswordSchema.safeParse({ password: 'corta1', confirmPassword: 'corta1' }).success,
-      false,
-    );
-  });
-  it('código: exactamente 6 dígitos', () => {
-    assert.equal(verifyCodeSchema.safeParse({ code: '123456' }).success, true);
-    for (const code of ['', '12345', '1234567', '12345a', '12 456'])
-      assert.equal(verifyCodeSchema.safeParse({ code }).success, false, code);
-  });
 });
 
 describe('código OTP (parseo)', () => {
@@ -1004,9 +974,9 @@ describe('cuenta regresiva del reenvío', () => {
 
 describe('índice de pantallas (herramienta de revisión)', () => {
   const root = join(__dirname, '..');
-  it('tiene las 34 pantallas del Figma que siguen vigentes, sin repetir, cada una con su captura', () => {
-    assert.equal(ALL_SCREENS.length, 34);
-    assert.equal(new Set(ALL_SCREENS.map((x) => x.key)).size, 34);
+  it('tiene las 31 pantallas del Figma que siguen vigentes, sin repetir, cada una con su captura', () => {
+    assert.equal(ALL_SCREENS.length, 31);
+    assert.equal(new Set(ALL_SCREENS.map((x) => x.key)).size, 31);
     for (const { key } of ALL_SCREENS)
       assert.ok(existsSync(join(root, '../design-spec/app-screens', `${key}.png`)), key);
   });
@@ -1026,7 +996,7 @@ describe('índice de pantallas (herramienta de revisión)', () => {
     for (const k of IMPLEMENTED_SCREENS) assert.ok(keys.has(k), k);
     assert.equal(
       SCREEN_GROUPS.reduce((n, g) => n + g.screens.length, 0),
-      34,
+      31,
     );
   });
 });
@@ -1474,9 +1444,9 @@ describe('lote 7.5 · ajustes de la app', () => {
   it('mock: deleteAccount cierra sesión sin fallar', async () => {
     await createMockRepositories().settings.deleteAccount();
   });
-  it('cierre del frontend: 37 pantallas, todas listas, con archivo y sin stubs', () => {
+  it('cierre del frontend: 34 pantallas, todas listas, con archivo y sin stubs', () => {
     const all = ROUTED_SCREENS;
-    assert.equal(all.length, 37);
+    assert.equal(all.length, 34);
     const root = join(__dirname, '../src/app');
     for (const s of all) {
       assert.ok(IMPLEMENTED_SCREENS.has(s.key), `${s.key} no está marcada como lista`);
@@ -1491,7 +1461,7 @@ describe('lote 7.5 · ajustes de la app', () => {
         `${s.href} sigue siendo stub`,
       );
     }
-    assert.equal(IMPLEMENTED_SCREENS.size, 37);
+    assert.equal(IMPLEMENTED_SCREENS.size, 34);
   });
 });
 
@@ -2153,20 +2123,10 @@ describe('v1.5.0 · sin colores literales fuera de los tokens', () => {
   });
 });
 
-// ───────── v1.7.0 · código OTP por correo ─────────
-import {
-  CODE_TITLE,
-  afterVerify,
-  backRoute,
-  codeScreenParams,
-  codeSubtitle,
-  maskEmail,
-  parsePurpose,
-} from '../src/features/auth/otpFlow';
-import { toFriendlyOtpError } from '../src/data/supabase/errors';
-import { MOCK_OTP_CODE } from '../src/data/mock/repositories';
+// ───────── Código OTP archivado (futuro) y acceso directo ─────────
+import { CODE_TITLE, codeSubtitle, maskEmail } from '../src/features/auth/future/otpText';
 
-describe('v1.7.0 · flujo del código', () => {
+describe('código OTP archivado (para el futuro)', () => {
   it('enmascara el correo sin revelarlo', () => {
     assert.equal(maskEmail('kevin@gmail.com'), 'k***@gmail.com');
     assert.equal(maskEmail('  a@b.co '), 'a***@b.co');
@@ -2183,67 +2143,37 @@ describe('v1.7.0 · flujo del código', () => {
     assert.equal(codeSubtitle(''), 'Te enviamos un código de 6 dígitos a tu correo.');
     assert.equal(CODE_TITLE, 'Ingresa el código de verificación');
   });
-  it('propósito: signup, login y recovery; lo desconocido es recovery', () => {
-    assert.equal(parsePurpose('signup'), 'signup');
-    assert.equal(parsePurpose('login'), 'login');
-    assert.equal(parsePurpose('recovery'), 'recovery');
-    assert.equal(parsePurpose(undefined), 'recovery');
-    assert.equal(parsePurpose('otro'), 'recovery');
-  });
-  it('máquina de estados: a dónde vuelve cada propósito y qué pasa al verificar', () => {
-    assert.equal(backRoute('signup'), '/(auth)/sign-up');
-    assert.equal(backRoute('login'), '/(auth)/sign-in');
-    assert.equal(backRoute('recovery'), '/(auth)/forgot-password');
-    assert.deepEqual(afterVerify('signup'), { kind: 'session' });
-    assert.deepEqual(afterVerify('login'), { kind: 'session' });
-    assert.deepEqual(afterVerify('recovery'), { kind: 'route', href: '/(auth)/new-password' });
-  });
-  it('parámetros de la pantalla del código', () => {
-    assert.deepEqual(codeScreenParams('a@b.co', 'login'), {
-      pathname: '/(auth)/verify-code',
-      params: { email: 'a@b.co', purpose: 'login' },
-    });
-  });
-  it('mapeo de errores del código a mensajes en español', () => {
-    const msg = (e: object) => toFriendlyOtpError(e).message;
-    assert.match(
-      msg({ code: 'otp_expired', message: 'Token has expired or is invalid' }),
-      /incorrecto o ya venció \(duran 1 hora\)/,
-    );
-    assert.match(msg({ message: 'Token has expired or is invalid' }), /venció/);
-    assert.match(msg({ code: 'invalid_otp', message: 'x' }), /^Código incorrecto/);
-    assert.match(msg({ message: 'OTP is invalid' }), /^Código incorrecto/);
-    assert.match(msg({ code: 'over_request_rate_limit' }), /Demasiados intentos/);
-    assert.match(msg({ status: 429, message: 'rate' }), /Demasiados intentos/);
-    assert.match(msg({ code: 'over_email_send_rate_limit' }), /hace poco/);
-    assert.match(
-      msg({ message: 'For security purposes, you can only request this after 42 seconds.' }),
-      /hace poco/,
-    );
-    assert.match(
-      msg({ name: 'AuthRetryableFetchError', message: 'Network request failed' }),
-      /Sin conexión/,
-    );
-    assert.match(msg({}), /Algo salió mal/);
-  });
-  it('mock: el código de desarrollo es 123456', async () => {
-    assert.equal(MOCK_OTP_CODE, '123456');
+});
+
+describe('acceso directo (sin código)', () => {
+  it('mock: crear cuenta e iniciar sesión entran directo y cerrar sesión sale', async () => {
     const { auth } = createMockRepositories();
-    assert.deepEqual(await auth.signUp({ name: 'A', email: 'a@b.co', password: 'x' }), {
-      needsCode: true,
-    });
-    assert.equal(await auth.requestLoginCode({ email: 'a@b.co', password: 'x' }), 'login');
-    assert.equal(await auth.getSession(), null, 'sin código no hay sesión');
-    await assert.rejects(
-      auth.verifyCode({ email: 'a@b.co', code: '000000', purpose: 'login' }),
-      /incorrecto/,
-    );
     assert.equal(await auth.getSession(), null);
-    const session = await auth.verifyCode({ email: 'a@b.co', code: '123456', purpose: 'login' });
-    assert.equal(session.email, 'a@b.co');
+    const created = await auth.signUp({ name: 'A', email: 'a@b.co', password: 'Clave1234' });
+    assert.equal(created.email, 'a@b.co');
     assert.notEqual(await auth.getSession(), null);
-    await assert.rejects(auth.verifyResetCode({ email: 'a@b.co', code: '111111' }), /incorrecto/);
-    await auth.verifyResetCode({ email: 'a@b.co', code: '123456' });
+    await auth.signOut();
+    assert.equal(await auth.getSession(), null);
+    const session = await auth.signIn({ email: 'a@b.co', password: 'Clave1234' });
+    assert.equal(session.email, 'a@b.co');
+  });
+  it('la capa de datos ya no expone código ni recuperación por correo', () => {
+    const { auth } = createMockRepositories();
+    for (const gone of [
+      'requestLoginCode',
+      'verifyCode',
+      'resendCode',
+      'requestPasswordReset',
+      'verifyResetCode',
+      'updatePassword',
+    ])
+      assert.equal((auth as unknown as Record<string, unknown>)[gone], undefined, gone);
+  });
+  it('rutas del código y de recuperación ya no existen', () => {
+    for (const f of ['verify-code', 'forgot-password', 'new-password'])
+      assert.ok(!existsSync(join(__dirname, `../src/app/(auth)/${f}.tsx`)), f);
+    const signIn = readFileSync(join(__dirname, '../src/app/(auth)/sign-in.tsx'), 'utf8');
+    assert.doesNotMatch(signIn, /forgot-password|Olvidé/);
   });
 });
 

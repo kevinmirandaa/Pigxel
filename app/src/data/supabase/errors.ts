@@ -68,36 +68,6 @@ export function toFriendlyError(err: unknown, overrides: Record<string, string> 
   return new FriendlyError(GENERIC);
 }
 
-/**
- * Errores al VERIFICAR o REENVIAR el código de 6 dígitos. Supabase usa el mismo `otp_expired` ("Token has expired
- * or is invalid") para un código equivocado y para uno vencido (duran 1 hora), así que ese caso se explica junto.
- */
-export function toFriendlyOtpError(err: unknown): Error {
-  if (err instanceof FriendlyError) return err;
-  const e = (err ?? {}) as SupabaseLikeError;
-  const message = e.message ?? '';
-  if (e.code === 'over_request_rate_limit' || e.status === 429) {
-    return new FriendlyError('Demasiados intentos. Espera un momento antes de volver a intentar.');
-  }
-  if (
-    e.code === 'over_email_send_rate_limit' ||
-    /after \d+ seconds|only request this/i.test(message)
-  ) {
-    return new FriendlyError(
-      'Ya te enviamos un código hace poco. Espera un minuto para pedir otro.',
-    );
-  }
-  if (e.code === 'otp_expired' || /expired/i.test(message)) {
-    return new FriendlyError(
-      'El código es incorrecto o ya venció (duran 1 hora). Revísalo o pide uno nuevo.',
-    );
-  }
-  if (e.code === 'invalid_otp' || /invalid/i.test(message)) {
-    return new FriendlyError('Código incorrecto. Revísalo e inténtalo de nuevo.');
-  }
-  return toFriendlyError(err);
-}
-
 /** Alias semántico para los repositorios de Auth. */
 export const toFriendlyAuthError = toFriendlyError;
 

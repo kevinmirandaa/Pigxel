@@ -217,3 +217,5 @@ para cuenta (correo + contraseña + código OTP) y respaldo. Ver `docs/datos-loc
 Capas: `data/local/{driver,schema,repositories,context,runtime,activation}.ts`, `data/local/sync/{engine,supabaseRemote,service,store}.ts`,
 `features/sync/*`, `features/backup/*`. Pruebas: `npm run test:local`, `npm run test:sync-flow`.
 Nota de seguridad del OTP: es una compuerta de la app, no una barrera del servidor (ver v1.7.0).
+
+Nota (v1.8.0): el código OTP se retiró de la app; ver `docs/futuro-otp.md` (animación `OtpField` y pantalla `features/auth/future/` conservadas, tag `otp-auth-v1.7.0`).

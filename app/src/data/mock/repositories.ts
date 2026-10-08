@@ -21,9 +21,6 @@ import {
 import { percent } from '@/lib/utils';
 import * as seed from './data';
 
-/** Código de verificación válido en modo mock (desarrollo): 123456. */
-export const MOCK_OTP_CODE = '123456';
-
 const delay = <T>(value: T, ms = 120): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms));
 
@@ -52,37 +49,19 @@ export function createMockRepositories(): Repositories {
 
   const auth: AuthRepository = {
     getSession: () => delay(session),
-    async signUp() {
-      // Con confirmación de correo: el código de desarrollo es 123456 (MOCK_OTP_CODE).
-      return delay({ needsCode: true as const });
+    async signUp({ email }) {
+      const s = { userId: profile.id, email };
+      setSession(s);
+      return delay(s);
     },
     async signIn({ email }) {
       const s = { userId: profile.id, email };
       setSession(s);
       return delay(s);
     },
-    async requestLoginCode() {
-      return delay('login' as const);
-    },
-    async verifyCode({ email, code }) {
-      if (code !== MOCK_OTP_CODE)
-        throw new Error('Código incorrecto. Revísalo e inténtalo de nuevo.');
-      const s = { userId: profile.id, email };
-      setSession(s);
-      return delay(s);
-    },
-    async resendCode() {
-      return delay(undefined);
-    },
     async signOut() {
       setSession(null);
     },
-    requestPasswordReset: () => delay(undefined),
-    async verifyResetCode({ code }) {
-      if (code !== MOCK_OTP_CODE)
-        throw new Error('Código incorrecto. Revísalo e inténtalo de nuevo.');
-    },
-    updatePassword: () => delay(undefined),
     changePassword: () => delay(undefined),
     onAuthStateChange(listener) {
       listeners.add(listener);

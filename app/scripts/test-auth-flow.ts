@@ -1,17 +1,14 @@
 /// <reference types="node" />
 /**
- * Integración REAL del flujo de autenticación (v1.7.0, código OTP por correo) con los MISMOS esquemas y
+ * Integración REAL del flujo de autenticación (correo + contraseña, sin código) con los MISMOS esquemas y
  * repositorios que usa la UI. Uso: npm run test:auth-flow
  *
- * Solo comprueba lo verificable SIN leer correos con el usuario de prueba fijo A:
- *  · una contraseña incorrecta nunca pide código ni deja sesión (ni eventos hacia la app),
- *  · un código incorrecto (registro, inicio de sesión, recuperación) falla en español sin dejar sesión,
- *  · cambio y actualización de contraseña (se restaura la original).
- * El camino feliz con el código REAL del correo se prueba a mano en Expo Go. Para probar además el reenvío (envía
- * correos reales y Supabase limita ~2/hora con su SMTP) usa `TEST_AUTH_SEND_EMAILS=1`.
+ * Con el usuario de prueba fijo A: contraseña incorrecta (sin sesión ni eventos), inicio de sesión correcto, un correo
+ * ya registrado no se duplica, y cambio de contraseña desde Ajustes (se restaura la original).
+ * El código OTP quedó archivado para el futuro (tag `otp-auth-v1.7.0`, docs/futuro-otp.md).
  */
 import { createRepositoriesFromClient } from '../src/data/supabase/factory';
-import { newPasswordSchema, signInSchema, signUpSchema } from '../src/features/auth/schemas';
+import { signInSchema, signUpSchema } from '../src/features/auth/schemas';
 import { requireTestUsers, newClient, signInTestUser } from './lib/test-users';
 
 requireTestUsers(['A']);
@@ -43,7 +40,6 @@ async function main() {
   const { email, password: original } = A;
   await A.client.auth.signOut();
   const pass2 = 'Cambio5678';
-  const pass3 = 'Final9012';
 
   const client = newClient();
   const { auth } = createRepositoriesFromClient(client);
@@ -79,10 +75,10 @@ async function main() {
     'Ya existe una cuenta con ese correo',
   );
 
-  // 2. Inicio de sesión paso 1 con contraseña incorrecta: NO pide código y NO deja sesión
+  // 2. Contraseña incorrecta: error en español, sin sesión y sin eventos de sesión hacia la app
   await expectError(
-    'contraseña incorrecta no pide código',
-    () => auth.requestLoginCode({ email, password: 'Incorrecta1' }),
+    'contraseña incorrecta',
+    () => auth.signIn({ email, password: 'Incorrecta1' }),
     'Correo o contraseña incorrectos',
   );
   check('sin sesión tras contraseña incorrecta', (await auth.getSession()) === null);
@@ -94,46 +90,18 @@ async function main() {
     `${events.length} eventos`,
   );
 
-  // 3. Códigos incorrectos: fallan en español y NO crean sesión
-  for (const purpose of ['login', 'signup'] as const) {
-    await expectError(
-      `código incorrecto (${purpose})`,
-      () => auth.verifyCode({ email, code: '000000', purpose }),
-      /incorrecto|venció/,
-    );
-    check(`sin sesión tras código incorrecto (${purpose})`, (await auth.getSession()) === null);
-  }
-  await expectError(
-    'código de recuperación incorrecto',
-    () => auth.verifyResetCode({ email, code: '000000' }),
-    /incorrecto|venció/,
+  // 3. Inicio de sesión correcto: entra directo (sin código)
+  const session = await auth.signIn({ email, password: original });
+  check(
+    'inicio de sesión correcto entra directo',
+    session.userId === A.userId && (await auth.getSession()) !== null,
   );
-  check('un código de recuperación incorrecto no crea sesión', (await auth.getSession()) === null);
 
-  // 4. Reenvío (opt-in: envía correos reales)
-  if (process.env.TEST_AUTH_SEND_EMAILS === '1') {
-    await auth.resendCode({ email, purpose: 'login' });
-    await expectError(
-      'reenviar de inmediato respeta el límite',
-      () => auth.resendCode({ email, purpose: 'login' }),
-      /hace poco|Demasiados/,
-    );
-  } else {
-    console.log(
-      '⏭️  Reenvío omitido (envía correos reales): usa TEST_AUTH_SEND_EMAILS=1 para probarlo.',
-    );
-  }
-
-  // 5. Cambio de contraseña desde Ajustes (pide la actual) con sesión por contraseña (la compuerta es de la app)
-  await auth.signIn({ email, password: original });
+  // 4. Cambio de contraseña desde Ajustes (pide la actual)
   await expectError(
     'cambio con contraseña actual errónea',
     () => auth.changePassword({ currentPassword: 'Mala12345', newPassword: pass2 }),
     'La contraseña actual es incorrecta',
-  );
-  check(
-    'esquema de nueva contraseña',
-    newPasswordSchema.safeParse({ password: pass2, confirmPassword: pass2 }).success,
   );
   await auth.changePassword({ currentPassword: original, newPassword: pass2 });
   restore = { email, current: pass2, original };
@@ -148,23 +116,8 @@ async function main() {
     (await auth.signIn({ email, password: pass2 })).userId === A.userId,
   );
 
-  // 6. Último paso de "Nueva contraseña": updatePassword + signOut, luego a iniciar sesión
-  await auth.updatePassword(pass3);
-  restore = { email, current: pass3, original };
-  await auth.signOut();
-  check('tras actualizar, la sesión queda cerrada', (await auth.getSession()) === null);
-  await expectError(
-    'la contraseña intermedia ya no sirve',
-    () => auth.signIn({ email, password: pass2 }),
-    'Correo o contraseña incorrectos',
-  );
-  check(
-    'inicio con la contraseña final',
-    (await auth.signIn({ email, password: pass3 })).userId === A.userId,
-  );
-
-  // Se devuelve la contraseña original del usuario fijo.
-  await auth.updatePassword(original);
+  // 5. Se devuelve la contraseña original del usuario fijo.
+  await auth.changePassword({ currentPassword: pass2, newPassword: original });
   restore = null;
   await auth.signOut();
   check(

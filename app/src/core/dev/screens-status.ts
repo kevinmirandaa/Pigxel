@@ -9,9 +9,6 @@ export const IMPLEMENTED_SCREENS: ReadonlySet<string> = new Set([
   'auth-bienvenida',
   'auth-crear-cuenta',
   'auth-iniciar-sesion',
-  'auth-recuperar-contrasena',
-  'auth-codigo-verificacion',
-  'auth-nueva-contrasena',
   'error-404',
   // Lote 7.2 · pestañas
   'tab-cuentas',
