@@ -4,7 +4,7 @@
     "slug": "pigxel",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/brand/app-icon.png",
+    "icon": "./assets/brand/icon-app-1024.png",
     "scheme": "pigxel",
     "userInterfaceStyle": "automatic",
     "ios": {

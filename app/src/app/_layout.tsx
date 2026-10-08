@@ -1,7 +1,8 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import * as SystemUI from 'expo-system-ui';
 
 import { AppProviders } from '@/core/providers/AppProviders';
 import { getRepositories } from '@/data';
@@ -25,6 +26,27 @@ function RootNavigator() {
     return auth.onAuthStateChange(setSession);
   }, [setSession]);
 
+  // Tema de navegación con los colores de la app: así las transiciones entre pantallas no muestran bordes ni destellos
+  // de otro color (sobre todo en oscuro, donde el fondo por defecto de la navegación es claro).
+  const navTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: colors.bg,
+        card: colors.bg,
+        border: colors.bg,
+        text: colors.textPrimary,
+      },
+    };
+  }, [scheme, colors.bg, colors.textPrimary]);
+
+  // Color de fondo de la ventana nativa (lo que se ve detrás de las pantallas al animarlas).
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.bg);
+  }, [colors.bg]);
+
   const ready = fontsReady && themeReady && status !== 'loading';
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -33,7 +55,7 @@ function RootNavigator() {
   if (!ready) return null;
 
   return (
-    <>
+    <ThemeProvider value={navTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!signedIn}>
@@ -46,7 +68,7 @@ function RootNavigator() {
           <Stack.Screen name="notifications" />
         </Stack.Protected>
       </Stack>
-    </>
+    </ThemeProvider>
   );
 }
 

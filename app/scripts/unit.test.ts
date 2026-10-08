@@ -1458,7 +1458,7 @@ describe('lote 7.5 · ajustes de la app', () => {
     assert.equal(APPEARANCE_OPTIONS.length, 3);
     assert.deepEqual(
       LANGUAGE_OPTIONS.map((l) => l.value),
-      ['es', 'en', 'pt', 'fr', 'de'],
+      ['es'],
     );
   });
   it('eliminar cuenta: función inexistente se reconoce', () => {

@@ -14,7 +14,7 @@ import {
 } from '@/design-system';
 import { LANGUAGE_OPTIONS, useSettings, useUpdateSettings } from '@/features/settings';
 
-/** La app sigue en español (sin traducciones todavía): la preferencia se guarda lista para activarse. */
+/** Solo español por ahora (sin otras traducciones): la fila queda marcada y el resto de idiomas se retiró. */
 export default function LanguageScreen() {
   const router = useRouter();
   const settings = useSettings();
@@ -31,7 +31,6 @@ export default function LanguageScreen() {
             <SettingsRow
               key={o.value}
               title={o.native}
-              subtitle={o.spanish}
               trailing={o.value === current ? 'check' : 'none'}
               onPress={() => update.mutate({ language: o.value })}
             />

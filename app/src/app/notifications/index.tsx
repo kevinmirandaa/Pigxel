@@ -9,7 +9,7 @@ import {
   Content,
   EmojiBadge,
   EmptyState,
-  GlassButton,
+  Pressable,
   Screen,
   ScreenHeader,
   Text,
@@ -52,74 +52,57 @@ export default function NotificationsScreen() {
             />
           </View>
         ) : (
-          items.map((item) => <Row key={item.id} item={item} onPay={pay(router)} />)
+          items.map((item) => (
+            <Row
+              key={item.id}
+              item={item}
+              onOpen={() =>
+                router.push({ pathname: '/notifications/[id]', params: { id: item.id } })
+              }
+            />
+          ))
         )}
       </Content>
     </Screen>
   );
 }
 
-type Router = ReturnType<typeof useRouter>;
+/** Las notificaciones llevan una campana; el detalle (y el botón Pagar) están dentro de cada una. */
+const BELL = '🔔';
 
-const pay = (router: Router) => (item: Extract<InboxItem, { kind: 'subscription' }>) =>
-  router.push({
-    pathname: '/add/expense',
-    params: {
-      subscriptionId: item.subscription.id,
-      title: item.subscription.name,
-      amount: String(item.subscription.cost),
-      icon: item.subscription.icon,
-    },
-  });
-
-function Row({
-  item,
-  onPay,
-}: {
-  item: InboxItem;
-  onPay: (item: Extract<InboxItem, { kind: 'subscription' }>) => void;
-}) {
-  if (item.kind === 'subscription') {
-    const s = item.subscription;
-    return (
+function Row({ item, onOpen }: { item: InboxItem; onOpen: () => void }) {
+  const title = item.kind === 'subscription' ? item.subscription.name : item.goal.name;
+  const subtitle =
+    item.kind === 'subscription'
+      ? `${dueText(item.overdueDays)} · ${formatCurrency(item.subscription.cost)}`
+      : `${THRESHOLD_TEXT[item.threshold]} · ${item.threshold} %`;
+  return (
+    <Pressable
+      haptic={false}
+      onPress={onOpen}
+      accessibilityLabel={`${title}. ${subtitle}`}
+      style={styles.stretch}
+    >
       <Card style={styles.row}>
-        <EmojiBadge emoji={s.icon} size={layout.emojiSize} />
+        <EmojiBadge emoji={BELL} size={layout.emojiSize} />
         <View style={styles.text}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {s.name}
+            {title}
           </Text>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
-            {`${dueText(item.overdueDays)} · ${formatCurrency(s.cost)}`}
+            {subtitle}
           </Text>
         </View>
-        <GlassButton
-          label="Pagar"
-          accessibilityLabel={`Pagar ${s.name}`}
-          width={96}
-          onPress={() => onPay(item)}
-        />
       </Card>
-    );
-  }
-  return (
-    <Card style={styles.row}>
-      <EmojiBadge emoji={item.goal.icon} size={layout.emojiSize} />
-      <View style={styles.text}>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {item.goal.name}
-        </Text>
-        <Text variant="caption" tone="secondary" numberOfLines={1}>
-          {`${THRESHOLD_TEXT[item.threshold]} · ${item.threshold} %`}
-        </Text>
-      </View>
-    </Card>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center' },
   empty: { marginBottom: 120 },
-  list: { gap: 8 },
+  list: { marginTop: 24, gap: 12 },
+  stretch: { alignSelf: 'stretch' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -45,12 +45,6 @@ export const APPEARANCE_OPTIONS: readonly {
   },
 ];
 
-/** Nombre nativo (negrita) y nombre en español (gris). */
+/** Idiomas disponibles: por ahora solo español (el inglés llegará en una versión posterior). */
 export const LANGUAGE_OPTIONS: readonly { value: LanguageCode; native: string; spanish: string }[] =
-  [
-    { value: 'es', native: 'Español', spanish: 'Español' },
-    { value: 'en', native: 'English', spanish: 'Inglés' },
-    { value: 'pt', native: 'Português', spanish: 'Portugués' },
-    { value: 'fr', native: 'Français', spanish: 'Francés' },
-    { value: 'de', native: 'Deutsch', spanish: 'Alemán' },
-  ];
+  [{ value: 'es', native: 'Español', spanish: 'Español' }];
