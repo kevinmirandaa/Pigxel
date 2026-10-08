@@ -46,6 +46,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "af371794-c13c-4b55-b56f-2b88e2826320"
+      }
+    },
+    "owner": "kevinmirandaa"
   }
 }

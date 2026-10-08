@@ -7,13 +7,25 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_DATA_SOURCE": "local" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_DATA_SOURCE": "local"
+      }
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_DATA_SOURCE": "local" }
+      "env": {
+        "EXPO_PUBLIC_DATA_SOURCE": "local"
+      }
+    },
+    "ios-simulator": {
+      "extends": "preview",
+      "ios": {
+        "simulator": true
+      }
     }
   }
 }
