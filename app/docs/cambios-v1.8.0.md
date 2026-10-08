@@ -23,3 +23,10 @@ modo parcial (sin migración) y está listo para el flujo completo.
 
 1. `20261008000001_sync_columns.sql` (respaldo y sincronización).
 2. `20261007000001_transaction_icon.sql` (emoji propio por movimiento).
+
+## Ajuste: sin código OTP al crear cuenta ni al iniciar sesión
+
+- Decisión del cliente (app sencilla): **crear cuenta** y **iniciar sesión** entran directo con correo y contraseña (`useSignIn`). **Cambiar contraseña** desde Ajustes no pide código.
+- Requiere **Confirm email = APAGADO** en Supabase. Si algún día se activa, el registro vuelve a mostrar la pantalla del código (se conserva ese camino).
+- El código por correo queda solo para **recuperar contraseña** (`verify-code?purpose=recovery`) y necesita SMTP funcionando.
+- `requestLoginCode` y el propósito `login` siguen en la capa de datos (probados) pero la app ya no los usa.

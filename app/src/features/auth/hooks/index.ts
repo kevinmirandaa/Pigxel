@@ -5,14 +5,12 @@ import { getRepositories, type AuthSession, type OtpPurpose } from '@/data';
 import { RESEND_SECONDS, countdownEnd, formatCountdown, remainingSeconds } from '@/lib/countdown';
 import { useSessionStore } from '@/stores';
 
-/**
- * Inicio de sesión paso 1: comprueba correo + contraseña y envía el código al correo. NO crea sesión en la app:
- * el guard de sesión solo cambia tras verificar el código (`useVerifyOtp`).
- */
-export function useRequestLoginCode() {
+/** Inicio de sesión: correo + contraseña, sin código. Si es correcto, la app entra directo. */
+export function useSignIn() {
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
-      getRepositories().auth.requestLoginCode({ email, password }),
+      getRepositories().auth.signIn({ email, password }),
+    onSuccess: (session) => useSessionStore.getState().setSession(session),
   });
 }
 
