@@ -1,13 +1,4 @@
 /** Medidas en puntos sobre el frame base de 402×874 (docs/measurements.md). */
-export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 36,
-} as const;
-
 export const layout = {
   /** Margen lateral FIJO del contenido (tarjetas, campos, botones). El contenido se estira (ver metrics.ts). */
   screenMargin: 36,

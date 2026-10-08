@@ -10,7 +10,7 @@ import { nowIso } from '../../data/local/ids';
 import { markDirty } from '../../data/local/repositories';
 import { validateEmoji } from '../../lib/emoji';
 
-export const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 1;
 
 const emoji = z.string().refine(validateEmoji, 'Emoji no válido');
 const iso = z.string().min(1);
@@ -77,7 +77,7 @@ const settingsSchema = z.object({
   notify_email: z.boolean(),
 });
 
-export const backupSchema = z.object({
+const backupSchema = z.object({
   app: z.literal('pigxel'),
   version: z.literal(BACKUP_VERSION),
   exportedAt: iso,

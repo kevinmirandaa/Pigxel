@@ -4,9 +4,9 @@ import { formatCurrency } from '../../lib/formatCurrency';
 import { parseLocalDate, toLocalDateString } from '../../lib/planPeriod';
 import { PLAN_LABEL } from '../subscriptions/labels';
 
-export const REMINDER_HOUR = 9;
+const REMINDER_HOUR = 9;
 /** iOS conserva como máximo 64 avisos locales pendientes: dejamos margen. */
-export const MAX_REMINDERS = 50;
+const MAX_REMINDERS = 50;
 
 export interface Reminder {
   identifier: string;

@@ -26,7 +26,7 @@ export const fromHex = (hex: string): RGB => [
   parseInt(hex.slice(3, 5), 16),
   parseInt(hex.slice(5, 7), 16),
 ];
-export const distance = (a: RGB, b: RGB) =>
+const distance = (a: RGB, b: RGB) =>
   Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
 
 const cache = new Map<string, Shot>();

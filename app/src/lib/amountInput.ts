@@ -12,7 +12,7 @@ export function sanitizeAmountDigits(raw: string): string {
 }
 
 /** "700000" → "700.000" (vacío se queda vacío). */
-export function formatAmountDigits(digits: string): string {
+function formatAmountDigits(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 

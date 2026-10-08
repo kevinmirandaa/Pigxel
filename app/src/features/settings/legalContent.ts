@@ -16,7 +16,7 @@ export interface LegalDocument {
   sections: readonly LegalSection[];
 }
 
-export const CONTACT_PLACEHOLDER = '{{contacto}}';
+const CONTACT_PLACEHOLDER = '{{contacto}}';
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Política de privacidad',

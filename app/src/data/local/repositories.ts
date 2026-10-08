@@ -115,7 +115,7 @@ const ACCOUNT_SELECT = `
          ), 0) as balance
   from accounts a where a.deleted_at is null`;
 
-export function createLocalAccountRepository(deps: LocalDeps): AccountRepository {
+function createLocalAccountRepository(deps: LocalDeps): AccountRepository {
   const { db } = deps;
   const byId = (id: string): Account => {
     const row = db.get<AccountRow>(`${ACCOUNT_SELECT} and a.id = ?`, [id]);
@@ -194,7 +194,7 @@ export function createLocalAccountRepository(deps: LocalDeps): AccountRepository
   };
 }
 
-export function createLocalCategoryRepository(deps: LocalDeps): CategoryRepository {
+function createLocalCategoryRepository(deps: LocalDeps): CategoryRepository {
   const { db } = deps;
   return {
     async list() {
@@ -299,7 +299,7 @@ function toTransaction(row: TxRow): Transaction {
   };
 }
 
-export function createLocalTransactionRepository(deps: LocalDeps): TransactionRepository {
+function createLocalTransactionRepository(deps: LocalDeps): TransactionRepository {
   const { db } = deps;
 
   function weekRows(type: TransactionType) {
@@ -410,7 +410,7 @@ function toSubscription(row: SubRow): Subscription {
 const SUB_SELECT =
   'select id, name, icon, cost, status, plan, next_charge_at from subscriptions where deleted_at is null';
 
-export function createLocalSubscriptionRepository(deps: LocalDeps): SubscriptionRepository {
+function createLocalSubscriptionRepository(deps: LocalDeps): SubscriptionRepository {
   const { db } = deps;
   const byId = (id: string): Subscription => {
     const row = db.get<SubRow>(`${SUB_SELECT} and id = ?`, [id]);
@@ -514,7 +514,7 @@ function toGoal(row: GoalRow): Goal {
 const GOAL_SELECT =
   'select id, name, icon, target_amount, current_amount from goals where deleted_at is null';
 
-export function createLocalGoalRepository(deps: LocalDeps): GoalRepository {
+function createLocalGoalRepository(deps: LocalDeps): GoalRepository {
   const { db } = deps;
   const byId = (id: string): Goal => {
     const row = db.get<GoalRow>(`${GOAL_SELECT} and id = ?`, [id]);
@@ -615,7 +615,7 @@ function toSettings(row: SettingsRow): UserSettings {
   };
 }
 
-export function createLocalSettingsRepository(deps: LocalDeps): SettingsRepository {
+function createLocalSettingsRepository(deps: LocalDeps): SettingsRepository {
   const { db, userId } = deps;
   const readProfile = (): UserProfile => {
     const row = db.get<{

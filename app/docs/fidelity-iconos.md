@@ -7,7 +7,7 @@ Generado por `npm run docs:icons` (`scripts/build-icon-docs.ts`) desde `icons/ic
 - **Un solo componente:** `<Icon name size color strokeWidth />` (`primitives/Icon.tsx`). El nombre es del catálogo (`icons/lucide.tsx`) y está tipado.
 - **Trazo coherente:** ABSOLUTO, 2 pt en toda la app (así lo dibuja el Figma, a cualquier tamaño); 2.5 pt en campos de auth y botones de vidrio (medido); 3.333 pt en íconos grandes. Puntas y esquinas redondeadas (propias de Lucide).
 - **Los emojis de usuario NO cambian** (texto del sistema) y **el logo de marca NO cambia**.
-- **Los SVG antiguos de `assets/icons/**` siguen en disco como respaldo, pero la app ya no los importa** (lo verifica una prueba unitaria). `icons/generated.tsx` y `scripts/build-icons.ts` quedan OBSOLETOS (sin importar).
+- Los SVG antiguos del Figma se retiraron de la app (siguen en `design-spec/` y en el tag `v1.0.0`).
 - La carita del disparador de emoji (`SmileGlyph`) conserva los trazos exactos del Figma (es del mismo estilo de línea).
 
 ## Tamaños por contexto
@@ -22,38 +22,6 @@ Generado por `npm run docs:icons` (`scripts/build-icon-docs.ts`) desde `icons/ic
 | arrow | 18 |
 | addMenu | 24 |
 | empty | 40 |
-
-## Mapa de reemplazo: SVG del Figma → Lucide
-| Ícono antiguo | Ícono actual |
-|---|---|
-| `settings/person` | `user-round` |
-| `settings/mail` | `mail` |
-| `settings/key` | `key-round` |
-| `settings/wallet` | `wallet` |
-| `settings/limit` | `gauge` |
-| `settings/note` | `notebook-text` |
-| `settings/card` | `credit-card` |
-| `settings/goal` | `target` |
-| `settings/bell` | `bell` |
-| `settings/moon` | `moon` |
-| `settings/globe` | `globe` |
-| `settings/lock` | `lock` |
-| `settings/help` | `circle-help` |
-| `ui/search` | `search` |
-| `ui/filter` | `list-filter` |
-| `ui/plus` | `plus` |
-| `ui/plus-gray` | `plus` |
-| `ui/chevron-back` | `chevron-left` |
-| `ui/chevron-row` | `chevron-right` |
-| `ui/arrow-button (Figma: vector de 15×14)` | `arrow-right` |
-| `notificaciones (campana con punto)` | `bell-dot` |
-| `add/piggy-green` | `piggy-bank` |
-| `add/note-blue` | `notebook-text` |
-| `add/card-yellow` | `credit-card` |
-| `add/goal-red` | `target` |
-| `tabs/wallet` | `wallet` |
-| `tabs/bars` | `chart-no-axes-column-increasing` |
-| `tabs/layers` | `layers` |
 
 ### Menú Agregar (de color)
 Mismos tonos que el Figma dentro del círculo de 50×50 (`IconCircle`): `piggy-bank` **#69D95E**, `notebook-text` **#1261FF**, `credit-card` **#D0C63F**, `target` **#FF0303** (medidos en los SVG originales).

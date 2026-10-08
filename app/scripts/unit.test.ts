@@ -83,7 +83,6 @@ import {
 import { dayHeading, dayKey, formatLongDate, weekdayPosition } from '../src/lib/dates';
 import { PLAN_LABEL } from '../src/features/subscriptions/labels';
 import * as metrics from '../src/design-system/tokens/metrics';
-import { ICON_REPLACEMENTS } from '../src/design-system/icons/iconTokens';
 
 describe('validateEmoji', () => {
   const valid: [string, string][] = [
@@ -783,11 +782,6 @@ describe('íconos unificados (Lucide)', () => {
     assert.deepEqual(new Set(keys.map((k) => k.id)), new Set(imports.map((i) => i.id)));
     assert.equal(new Set(keys.map((k) => k.name)).size, keys.length);
   });
-  it('todos los reemplazos del mapa viejo → nuevo existen en el catálogo', () => {
-    const names = new Set(keys.map((k) => k.name));
-    for (const [old, now] of Object.entries(ICON_REPLACEMENTS))
-      assert.ok(names.has(now), `${old} → ${now} no está en el catálogo`);
-  });
   it('los íconos que piden las pantallas están en el catálogo', () => {
     const needed =
       'book-open circle-help headphones message-square bug info shield-check download trash-2 file-text file-lock-2 lock-keyhole eye eye-off sun moon monitor globe check banknote bell chart-column sparkles utensils bus popcorn film heart house graduation-cap shopping-bag ellipsis badge-check'.split(
@@ -795,34 +789,6 @@ describe('íconos unificados (Lucide)', () => {
       );
     const names = new Set(keys.map((k) => k.name));
     for (const n of needed) assert.ok(names.has(n), `falta ${n}`);
-  });
-  it('ningún archivo de src importa íconos de assets/icons/** (solo la marca puede)', () => {
-    const bad: string[] = [];
-    const walkDir = (dir: string) => {
-      for (const e of readdirSync(dir, { withFileTypes: true })) {
-        const p = join(dir, e.name);
-        if (e.isDirectory()) walkDir(p);
-        else if (/\.(ts|tsx)$/.test(e.name)) {
-          const text = readFileSync(p, 'utf8');
-          for (const m of text.matchAll(
-            /(?:from|require\()\s*['"][^'"]*assets\/(icons\/[^'"]*)['"]/g,
-          ))
-            bad.push(`${p.replace(root, '')}: ${m[1]}`);
-        }
-      }
-    };
-    walkDir(join(root, 'src'));
-    assert.deepEqual(bad, []);
-  });
-  it('los SVG antiguos siguen en disco como respaldo', () => {
-    for (const f of [
-      'tabs/wallet.svg',
-      'ui/plus.svg',
-      'settings/person.svg',
-      'add/piggy-green.svg',
-    ]) {
-      assert.ok(existsSync(join(root, 'assets/icons', f)), f);
-    }
   });
 });
 
@@ -1356,7 +1322,6 @@ describe('lote 7.4 · ajustes', () => {
 
 import { DELETE_ACCOUNT_UNAVAILABLE, isFunctionUnavailable } from '../src/data/supabase/errors';
 import { createMockRepositories } from '../src/data/mock';
-import { buildDataExport, serializeExport } from '../src/features/settings/exportData';
 import { FAQ, HELP_CENTER } from '../src/features/settings/helpContent';
 import {
   APPEARANCE_OPTIONS,
@@ -1367,29 +1332,6 @@ import {
 import { SUPPORT_SUBJECT, buildBugReportBody, buildMailto } from '../src/features/settings/support';
 
 describe('lote 7.5 · ajustes de la app', () => {
-  it('exportación: forma del JSON, sin tokens ni identificadores internos del perfil', async () => {
-    const repos = createMockRepositories();
-    const data = await buildDataExport(repos, new Date('2026-10-06T12:00:00Z'));
-    assert.equal(data.app, 'Pigxel');
-    assert.equal(data.exportedAt, '2026-10-06T12:00:00.000Z');
-    for (const k of [
-      'profile',
-      'settings',
-      'accounts',
-      'categories',
-      'transactions',
-      'subscriptions',
-      'goals',
-    ]) {
-      assert.ok(k in data, k);
-    }
-    assert.deepEqual(Object.keys(data.profile).sort(), ['email', 'fullName', 'phone', 'username']);
-    const json = serializeExport(data);
-    assert.deepEqual(JSON.parse(json), JSON.parse(JSON.stringify(data)));
-    assert.doesNotMatch(json, /token|password|contrase|service_role|apikey/i);
-    assert.ok(json.includes('\n  "'), 'legible (con sangría)');
-    assert.ok(data.accounts.length > 0);
-  });
   it('FAQ y centro de ayuda: 4–6 textos no vacíos y sin repetir', () => {
     for (const list of [FAQ, HELP_CENTER]) {
       assert.ok(list.length >= 4 && list.length <= 6);

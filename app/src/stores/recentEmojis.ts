@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Emoji } from '@/data';
 
-export const MAX_RECENT_EMOJIS = 24;
+const MAX_RECENT_EMOJIS = 24;
 
 interface RecentEmojisState {
   recents: Emoji[];

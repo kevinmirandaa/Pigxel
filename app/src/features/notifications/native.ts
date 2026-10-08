@@ -29,7 +29,7 @@ export function setupNotificationHandler(): void {
   }
 }
 
-export async function hasNotificationPermission(): Promise<boolean> {
+async function hasNotificationPermission(): Promise<boolean> {
   try {
     return (await Notifications.getPermissionsAsync()).granted;
   } catch {

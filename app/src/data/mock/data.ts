@@ -10,7 +10,7 @@ import type {
 } from '../models';
 
 /** Fecha relativa a hoy: `at(0, 8, 24)` = hoy 8:24, `at(1, 16, 24)` = ayer 4:24 PM. */
-export const at = (daysAgo: number, hour: number, minute: number): string => {
+const at = (daysAgo: number, hour: number, minute: number): string => {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
   d.setHours(hour, minute, 0, 0);

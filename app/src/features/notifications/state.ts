@@ -9,7 +9,7 @@ export interface NotifState {
 }
 
 export const EMPTY_STATE: NotifState = { announced: {}, seen: {} };
-export const notifStateKey = (userId: string): string => `pigxel.notifications.${userId}`;
+const notifStateKey = (userId: string): string => `pigxel.notifications.${userId}`;
 
 const isRecord = (v: unknown): v is Record<string, number> =>
   typeof v === 'object' && v !== null && Object.values(v).every((n) => typeof n === 'number');

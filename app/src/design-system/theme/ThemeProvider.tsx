@@ -33,7 +33,6 @@ export function ThemeProvider({
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-export const useTheme = (): Theme => useContext(ThemeContext);
 export const useColors = (): Colors => useContext(ThemeContext).colors;
 export const useColorSchemeName = (): ColorScheme => useContext(ThemeContext).scheme;
 

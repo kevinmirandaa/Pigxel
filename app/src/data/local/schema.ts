@@ -6,7 +6,7 @@
  */
 import type { SqlDriver } from './driver';
 
-export const MIGRATIONS: readonly string[] = [
+const MIGRATIONS: readonly string[] = [
   `
   create table meta (key text primary key, value text);
 
@@ -123,15 +123,3 @@ export function migrate(db: SqlDriver): void {
     });
   }
 }
-
-/** Categorías que recibe todo usuario nuevo (las mismas que crea el trigger `handle_new_user`). */
-export const DEFAULT_CATEGORIES: readonly { name: string; icon: string }[] = [
-  { name: 'Alimentación', icon: '☕' },
-  { name: 'Transporte', icon: '🚗' },
-  { name: 'Entretenimiento', icon: '🎬' },
-  { name: 'Compras', icon: '🛒' },
-  { name: 'Salud', icon: '🩺' },
-  { name: 'Educación', icon: '🎓' },
-  { name: 'Hogar', icon: '🏠' },
-  { name: 'Otros', icon: '📦' },
-];

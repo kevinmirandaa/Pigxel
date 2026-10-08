@@ -9,11 +9,6 @@
  * referencia documental y para las pruebas.
  */
 
-/** Ancho del frame de diseño (iPhone 17 Pro). */
-export const DESIGN_WIDTH = 402;
-/** Rango soportado de anchos de teléfono. */
-export const MIN_SUPPORTED_WIDTH = 360;
-export const MAX_PHONE_WIDTH = 440;
 /** En pantallas más anchas (iPad) la app es una columna centrada de este ancho como máximo. */
 export const MAX_SCREEN_WIDTH = 440;
 

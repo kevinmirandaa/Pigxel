@@ -23,12 +23,11 @@ import {
   InfoNote,
   LineChart,
   ListRow,
-  OtpInput,
+  OtpField,
   PillInput,
   PrimaryButton,
   ProgressBar,
   ScreenHeader,
-  ScreenWidthProvider,
   SearchField,
   SectionTitle,
   Segmented,
@@ -259,7 +258,7 @@ function GalleryContent() {
 
       {/* Marco de prueba: simula la pantalla del ancho elegido (centrado). Todo lo de abajo vive dentro. */}
       <View style={[styles.frame, { width: frameWidth }]}>
-        <ScreenWidthProvider width={frameWidth}>
+        <>
           <Section title="0 · Entorno" note="Qué quedó activo en este dispositivo.">
             <Content style={styles.gap}>
               <Text variant="rowLabel">
@@ -677,8 +676,8 @@ function GalleryContent() {
             note="6 casillas que se reparten el ancho. Toca para escribir."
           >
             <Content style={styles.gap}>
-              <OtpInput value={otp} onChange={setOtp} />
-              <OtpInput value="123456" onChange={() => undefined} />
+              <OtpField value={otp} onChange={setOtp} />
+              <OtpField value="123456" onChange={() => undefined} />
             </Content>
           </Section>
 
@@ -746,7 +745,7 @@ function GalleryContent() {
               </Text>
             </Content>
           </Section>
-        </ScreenWidthProvider>
+        </>
       </View>
     </ScrollView>
   );

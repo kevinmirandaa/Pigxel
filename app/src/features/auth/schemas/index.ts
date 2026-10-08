@@ -13,7 +13,7 @@ export const authPasswordSchema = z
   .regex(/\d/, 'Incluye al menos un número');
 
 /** Nombre: recortado, al menos 2 caracteres. */
-export const nameSchema = z.string().trim().min(2, 'Ingresa tu nombre (mínimo 2 caracteres)');
+const nameSchema = z.string().trim().min(2, 'Ingresa tu nombre (mínimo 2 caracteres)');
 
 const confirmMatches = {
   path: ['confirmPassword'],

@@ -20,8 +20,6 @@ const IOS_WEIGHT: Record<FontWeightName, TextStyle['fontWeight']> = {
   bold: '700',
 };
 
-export const nunitoFontFamilies = NUNITO;
-
 export function font(weight: FontWeightName): Pick<TextStyle, 'fontFamily' | 'fontWeight'> {
   return Platform.OS === 'ios'
     ? { fontFamily: 'ui-rounded', fontWeight: IOS_WEIGHT[weight] }
@@ -29,7 +27,7 @@ export function font(weight: FontWeightName): Pick<TextStyle, 'fontFamily' | 'fo
 }
 
 /** Escala de tamaños leída del Figma. */
-export const fontSize = {
+const fontSize = {
   display: 64, // saldo total
   amount: 40, // monto grande en Actividad, título de bienvenida y de auth
   title: 32, // título de pantalla

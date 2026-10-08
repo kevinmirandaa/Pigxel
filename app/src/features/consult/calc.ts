@@ -5,7 +5,7 @@
 import type { SpendingLimit } from '../../data/models';
 
 /** Te quedarán = saldo actual − monto. Si es negativo, la UI lo muestra en rojo (ver consultar). */
-export function computeRemaining(balance: number, amount: number): number {
+function computeRemaining(balance: number, amount: number): number {
   return balance - amount;
 }
 

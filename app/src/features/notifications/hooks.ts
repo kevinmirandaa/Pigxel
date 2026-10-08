@@ -34,7 +34,7 @@ function useUserId(): string | null {
 }
 
 /** Registro local de umbrales avisados/vistos del usuario actual. */
-export function useNotifState() {
+function useNotifState() {
   const userId = useUserId();
   return useQuery({
     queryKey: stateKey(userId ?? 'anon'),
@@ -45,7 +45,7 @@ export function useNotifState() {
 }
 
 /** Actualiza el registro (caché + almacenamiento local). */
-export async function updateNotifState(
+async function updateNotifState(
   queryClient: QueryClient,
   userId: string,
   change: (state: NotifState) => NotifState,
@@ -112,24 +112,8 @@ export function useMarkInboxSeen() {
   );
 }
 
-/** Registra un umbral como avisado (evita repetir el aviso local). */
-export function useRecordAnnounced() {
-  const queryClient = useQueryClient();
-  const userId = useUserId();
-  return useCallback(
-    async (goalId: string, threshold: number) => {
-      if (!userId) return;
-      await updateNotifState(queryClient, userId, (s) => ({
-        ...s,
-        announced: withThreshold(s.announced, goalId, threshold),
-      }));
-    },
-    [queryClient, userId],
-  );
-}
-
 /** Último umbral avisado de un objetivo (para decidir si el aviso es nuevo). */
-export async function announcedThreshold(
+async function announcedThreshold(
   queryClient: QueryClient,
   userId: string,
   goalId: string,

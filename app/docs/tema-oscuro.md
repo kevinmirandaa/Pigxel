@@ -75,7 +75,7 @@ Notas de la paleta: fondo negro puro, tarjetas `#1C1C1E`, campos y cajas `#2C2C2
 
 ## Excepciones al "ningún color literal fuera de los tokens"
 
-Una prueba falla si aparece un color literal en `src` salvo en: `tokens/colors.ts` (la fuente), `tokens/shadows.ts` (degradados del vidrio claro y oscuro), `icons/generated.tsx` e `icons/iconTokens.ts` (OBSOLETOS, ya no se importan), `emoji/emoji-data.json` y `SplashLogo.tsx` (tinte blanco del logo monocromo en oscuro).
+Una prueba falla si aparece un color literal en `src` salvo en: `tokens/colors.ts` (la fuente), `tokens/shadows.ts` (degradados del vidrio claro y oscuro) e `icons/iconTokens.ts`, `emoji/emoji-data.json` y `SplashLogo.tsx` (tinte blanco del logo monocromo en oscuro).
 
 ## Sistema
 

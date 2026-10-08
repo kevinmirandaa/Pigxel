@@ -162,9 +162,6 @@ export function FloatingTabBar({ state, navigation }: FloatingTabBarProps) {
   );
 }
 
-/** Nombre previo (compatibilidad con rutas existentes). */
-export const TabBar = FloatingTabBar;
-
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: { width: BAR_W, height: BAR_H },

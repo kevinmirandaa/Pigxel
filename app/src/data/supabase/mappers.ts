@@ -108,8 +108,8 @@ export type TransactionWithCategory = TransactionRow & {
   category: Pick<CategoryRow, 'name' | 'icon'> | null;
 };
 
-export const DEFAULT_EXPENSE_EMOJI = '💸';
-export const DEFAULT_INCOME_EMOJI = '💰';
+const DEFAULT_EXPENSE_EMOJI = '💸';
+const DEFAULT_INCOME_EMOJI = '💰';
 
 export function accountFromRow(row: AccountRow, balance: number): Account {
   return {

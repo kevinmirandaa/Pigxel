@@ -13,7 +13,7 @@ export interface HomeSummary {
   goals: Goal[];
 }
 
-export const HOME_RECENT_LIMIT = 3;
+const HOME_RECENT_LIMIT = 3;
 
 /** Todo lo que necesita la pantalla Cuentas / Cuentas·Objetivos. Solo lectura. */
 export async function getHomeSummary(

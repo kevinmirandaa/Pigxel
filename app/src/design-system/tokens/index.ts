@@ -1,4 +1,3 @@
-export * from './ScreenMetrics';
 export * from './colors';
 export * from './metrics';
 export * from './radii';

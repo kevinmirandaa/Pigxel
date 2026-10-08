@@ -1,7 +1,6 @@
 /** Implementación de `RemoteApi` sobre el cliente de Supabase (sin React Native: usable en pruebas). */
 import type { PigxelClient } from '../../supabase/types';
 import {
-  DATA_TABLES,
   NetworkSyncError,
   type DataTable,
   type RemoteApi,
@@ -113,5 +112,3 @@ export function createSupabaseRemote(client: PigxelClient): RemoteApi {
     },
   };
 }
-
-export { DATA_TABLES };

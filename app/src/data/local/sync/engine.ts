@@ -14,7 +14,7 @@ export type SingleTable = 'profiles' | 'user_settings';
 export type SyncTableName = DataTable | SingleTable;
 
 /** Orden de dependencias: cuentas y categorías antes que movimientos. */
-export const DATA_TABLES: readonly DataTable[] = [
+const DATA_TABLES: readonly DataTable[] = [
   'accounts',
   'categories',
   'transactions',
@@ -22,7 +22,7 @@ export const DATA_TABLES: readonly DataTable[] = [
   'goals',
 ];
 const PUSH_ORDER: readonly SyncTableName[] = [...DATA_TABLES, 'profiles', 'user_settings'];
-export const PAGE_SIZE = 500;
+const PAGE_SIZE = 500;
 const MAX_ATTEMPTS = 5;
 
 export interface RemoteApi {
@@ -129,7 +129,7 @@ const isPermanent = (message: string): boolean =>
     message,
   );
 
-export async function pushPending(
+async function pushPending(
   db: SqlDriver,
   remote: RemoteApi,
   userId: string,
@@ -363,7 +363,7 @@ function applySettings(db: SqlDriver, row: Row): void {
   );
 }
 
-export async function pullChanges(
+async function pullChanges(
   db: SqlDriver,
   remote: RemoteApi,
   userId: string,
@@ -408,7 +408,7 @@ export async function pullChanges(
 export const isInitialized = (db: SqlDriver): boolean =>
   db.get<{ value: string }>("select value from meta where key = 'initialized'")?.value === '1';
 
-export function setMeta(db: SqlDriver, key: string, value: string): void {
+function setMeta(db: SqlDriver, key: string, value: string): void {
   db.run('insert or replace into meta (key, value) values (?, ?)', [key, value]);
 }
 export const getMeta = (db: SqlDriver, key: string): string | null =>

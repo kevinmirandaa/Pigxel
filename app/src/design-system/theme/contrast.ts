@@ -6,7 +6,7 @@ function channel(v: number): number {
 }
 
 /** Luminancia relativa de un "#RRGGBB". */
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
   const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) throw new Error(`Color no válido: ${hex}`);
   const n = parseInt(m[1]!, 16);

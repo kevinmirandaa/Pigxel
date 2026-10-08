@@ -1,5 +1,7 @@
 # Cambios v1.7.0 · código OTP por correo (registro, inicio de sesión y recuperar contraseña)
 
+> **Histórico.** El código OTP de esta versión se retiró de la app (ver `docs/futuro-otp.md`; tag `otp-auth-v1.7.0`).
+
 Sin cambios de esquema ni `service_role`. El diseño de `verify-code` y `OtpField` NO cambia.
 
 ## Flujos

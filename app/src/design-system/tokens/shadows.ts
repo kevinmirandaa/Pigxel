@@ -55,14 +55,3 @@ export const glassDark = {
   activeBorder: 'rgba(255,255,255,0.18)',
   boxShadow: '0 1.5 0 rgba(255,255,255,0.08), 0 4 8 rgba(0,0,0,0.5)',
 } as const;
-
-/** Compatibilidad con código previo. */
-export const shadows = {
-  glass: {
-    shadowColor: '#000000',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-} as const;

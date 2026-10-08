@@ -15,7 +15,7 @@ export const MOVEMENT_HEADERS = [
 export type MovementRow = [string, string, string, string, string, number, string];
 
 /** Ingresos suman (+), gastos restan (−). */
-export const signedAmount = (t: Pick<Transaction, 'type' | 'amount'>): number =>
+const signedAmount = (t: Pick<Transaction, 'type' | 'amount'>): number =>
   t.type === 'income' ? t.amount : -t.amount;
 
 /** Filas más recientes primero. `currency` es el código de la moneda de la app (CRC/USD). */

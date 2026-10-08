@@ -29,7 +29,7 @@ export interface PressableProps extends RNPressableProps {
  * Hook del efecto de toque: escala con resorte al presionar y vuelve al soltar. Con "reducir movimiento"
  * del sistema no anima (la escala queda en 1). Una sola implementación para toda la app.
  */
-export function usePressScale(
+function usePressScale(
   target: number | false = motion.pressScale,
   dimOnPress = true,
   baseOpacity = 1,

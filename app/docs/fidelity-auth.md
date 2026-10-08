@@ -1,5 +1,7 @@
 # Fidelidad · Lote 7.1 (autenticación)
 
+> **Nota.** Las pantallas Recuperar contraseña, Código de verificación y Nueva contraseña se retiraron de la app (OTP guardado para el futuro: `docs/futuro-otp.md`). Este documento describe el diseño original.
+
 Cada fila: elemento · valor del Figma · valor implementado · fuente. **Normalización** = el Figma variaba entre pantallas y se aplicó un valor coherente
 (cuadrícula 4/8, margen lateral de 36); se anota para poder revertirla. Fuentes: `design-spec/figma-metadata.xml` (XML), `design-spec/app-screens/*.png` (captura),
 `docs/measurements.md` (muestreo). Posiciones `y` medidas desde el borde superior del área segura; contenido flexible con márgenes fijos (ver `docs/responsive-check.md`).
