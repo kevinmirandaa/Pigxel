@@ -2,26 +2,26 @@ import { z } from 'zod';
 
 const schema = z
   .object({
-    dataSource: z.enum(['mock', 'supabase']).default('mock'),
+    dataSource: z.enum(['mock', 'supabase', 'local']).default('mock'),
     supabaseUrl: z.string().url().optional(),
     supabaseAnonKey: z.string().min(1).optional(),
     mockSignedIn: z.boolean().default(false),
     supportEmail: z.string().email().optional(),
   })
   .superRefine((env, ctx) => {
-    if (env.dataSource === 'supabase') {
+    if (env.dataSource === 'supabase' || env.dataSource === 'local') {
       if (!env.supabaseUrl) {
         ctx.addIssue({
           code: 'custom',
           path: ['supabaseUrl'],
-          message: 'EXPO_PUBLIC_SUPABASE_URL es obligatoria con DATA_SOURCE=supabase',
+          message: 'EXPO_PUBLIC_SUPABASE_URL es obligatoria con DATA_SOURCE=supabase o local',
         });
       }
       if (!env.supabaseAnonKey) {
         ctx.addIssue({
           code: 'custom',
           path: ['supabaseAnonKey'],
-          message: 'EXPO_PUBLIC_SUPABASE_ANON_KEY es obligatoria con DATA_SOURCE=supabase',
+          message: 'EXPO_PUBLIC_SUPABASE_ANON_KEY es obligatoria con DATA_SOURCE=supabase o local',
         });
       }
     }

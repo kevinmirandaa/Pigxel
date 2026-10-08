@@ -209,3 +209,11 @@ Reanimated 4 + Gesture Handler, sin dependencias nuevas; con "reducir movimiento
 - Registro, inicio de sesión y recuperar contraseña terminan en una sola pantalla de código (`verify-code?purpose=signup|login|recovery`). Lógica pura en `features/auth/otpFlow.ts`; repositorio: `signUp` (con Confirm email no hay sesión), `requestLoginCode`, `verifyCode`, `resendCode`.
 - **Nota de seguridad:** Supabase no trae 2FA por correo. El inicio de sesión comprueba la contraseña con `signInWithPassword`, descarta esa sesión (`signOut({ scope: 'local' })`) y exige un código antes de crear la sesión de la app; es una **compuerta de la app** (la sesión real solo nace tras el código), **no una barrera del servidor**: quien tenga la contraseña puede llamar directamente a la API de Supabase con `signInWithPassword` y obtener una sesión sin código. Para un segundo factor real habría que usar MFA de Supabase (TOTP) o desactivar el inicio por contraseña.
 - Pruebas de integración con dos usuarios fijos confirmados (`.env.test`), con limpieza de datos; ver `docs/cambios-v1.7.0.md` (incluye los pasos del cliente en Supabase).
+
+## Datos locales y sincronización (v1.8.0 / v1.9.0)
+
+`EXPO_PUBLIC_DATA_SOURCE=local`: todos los datos viven en SQLite en el teléfono (una base por usuario); Supabase solo
+para cuenta (correo + contraseña + código OTP) y respaldo. Ver `docs/datos-locales.md` y `docs/sincronizacion.md`.
+Capas: `data/local/{driver,schema,repositories,context,runtime,activation}.ts`, `data/local/sync/{engine,supabaseRemote,service,store}.ts`,
+`features/sync/*`, `features/backup/*`. Pruebas: `npm run test:local`, `npm run test:sync-flow`.
+Nota de seguridad del OTP: es una compuerta de la app, no una barrera del servidor (ver v1.7.0).

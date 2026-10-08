@@ -1,0 +1,25 @@
+# v1.8.0 + v1.9.0: datos en el teléfono, sin internet y con respaldo
+
+Un solo bloque de trabajo (rama `v1.8.0`, con `v1.9.0` apuntando al mismo commit): ver `docs/datos-locales.md` y
+`docs/sincronizacion.md`.
+
+## Qué cambió
+
+- Nuevo origen de datos `local` (`EXPO_PUBLIC_DATA_SOURCE=local`, ahora el de tu `.env`): SQLite por usuario + Supabase
+  para cuenta y respaldo. `supabase` y `mock` siguen existiendo.
+- Sesión que sobrevive sin internet (`readStoredSession` + `INITIAL_SESSION` sin sesión no es un cierre).
+- Pantalla "Preparando tus datos" (primera vez en el teléfono) con reintento.
+- Ajustes › Privacidad › Respaldo: estado de sincronización, exportar e importar copia (JSON).
+- Cerrar sesión avisa si hay cambios sin respaldar.
+- Dependencias: `expo-sqlite`, `@react-native-community/netinfo`, `expo-crypto`, `expo-document-picker`.
+- Peso del bundle: iOS 6.540 → 6.801 KB (+~260 KB). SQLite viene dentro de Expo Go.
+
+## Pruebas
+
+`test:unit` 228, `test:local` 28, y los 10 scripts de integración con Supabase siguen en verde. `test:sync-flow` pasa en
+modo parcial (sin migración) y está listo para el flujo completo.
+
+## Pendiente de aprobar (no se aplicó nada en tu Supabase)
+
+1. `20261008000001_sync_columns.sql` (respaldo y sincronización).
+2. `20261007000001_transaction_icon.sql` (emoji propio por movimiento).

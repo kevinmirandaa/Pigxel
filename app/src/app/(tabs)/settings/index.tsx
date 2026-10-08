@@ -12,7 +12,11 @@ import {
   SettingsRow,
   type LucideName,
 } from '@/design-system';
+import { env } from '@/core/config/env';
 import { getRepositories } from '@/data';
+import { syncNow } from '@/data/local/sync/service';
+import { useSyncStore } from '@/data/local/sync/store';
+import { pendingSignOutWarning } from '@/features/sync';
 import { useSessionStore } from '@/stores';
 
 interface Item {
@@ -70,11 +74,22 @@ export default function SettingsScreen() {
       router.replace('/(auth)/welcome');
     }
   };
-  const confirmSignOut = () =>
-    Alert.alert('¿Cerrar sesión?', 'Tendrás que iniciar sesión de nuevo para ver tus cuentas.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar sesión', style: 'destructive', onPress: () => void signOut() },
-    ]);
+  const confirmSignOut = async () => {
+    // Antes de salir se intenta respaldar; si aún quedan cambios sin subir, se avisa.
+    let warning: string | null = null;
+    if (env.dataSource === 'local') {
+      await syncNow();
+      warning = pendingSignOutWarning(useSyncStore.getState().pending);
+    }
+    Alert.alert(
+      '¿Cerrar sesión?',
+      warning ?? 'Tendrás que iniciar sesión de nuevo para ver tus cuentas.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cerrar sesión', style: 'destructive', onPress: () => void signOut() },
+      ],
+    );
+  };
 
   return (
     <Screen scroll tabBar>
@@ -101,7 +116,7 @@ export default function SettingsScreen() {
             title="Cerrar sesión"
             destructive
             trailing="none"
-            onPress={confirmSignOut}
+            onPress={() => void confirmSignOut()}
           />
         </SettingsGroup>
       </Content>

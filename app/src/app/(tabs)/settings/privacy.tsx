@@ -5,7 +5,21 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { goBackOr } from '@/core/navigation';
+import { env } from '@/core/config/env';
 import { getRepositories } from '@/data';
+import { localContext } from '@/data/local/runtime';
+import { refreshSyncInfo, syncNow } from '@/data/local/sync/service';
+import { useSyncStore } from '@/data/local/sync/store';
+import {
+  BackupError,
+  buildBackup,
+  parseBackup,
+  pickBackupText,
+  restoreBackup,
+  serializeBackup,
+  shareBackupFile,
+} from '@/features/backup';
+import { syncSubtitle } from '@/features/sync';
 import {
   Content,
   DetailIntro,
@@ -34,6 +48,51 @@ export default function PrivacyScreen() {
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [error, setError] = useState<string | null>(null);
+  const sync = useSyncStore();
+  const local = env.dataSource === 'local';
+
+  const exportCopy = async () => {
+    setError(null);
+    try {
+      const active = localContext.getActive();
+      if (!active) return;
+      const day = new Date().toISOString().slice(0, 10);
+      await shareBackupFile(serializeBackup(buildBackup(active.db)), `Pigxel-copia-${day}.json`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos crear la copia.');
+    }
+  };
+  const importCopy = async () => {
+    setError(null);
+    try {
+      const active = localContext.getActive();
+      if (!active) return;
+      const text = await pickBackupText();
+      if (text === null) return;
+      const backup = parseBackup(text); // valida todo antes de tocar nada
+      Alert.alert(
+        '¿Reemplazar tus datos?',
+        `La copia trae ${backup.accounts.length} cuentas y ${backup.transactions.length} movimientos. Tus datos actuales se reemplazarán.`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Reemplazar',
+            style: 'destructive',
+            onPress: () => {
+              restoreBackup(active.db, backup, active.userId);
+              refreshSyncInfo();
+              void queryClient.invalidateQueries();
+              void syncNow();
+            },
+          },
+        ],
+      );
+    } catch (e) {
+      setError(
+        e instanceof BackupError || e instanceof Error ? e.message : 'No pudimos leer la copia.',
+      );
+    }
+  };
 
   const deleteAccount = async () => {
     setError(null);
@@ -103,6 +162,31 @@ export default function PrivacyScreen() {
           </SettingsGroup>
           {error ? <InlineMessage>{error}</InlineMessage> : null}
         </View>
+        {local ? (
+          <View style={styles.section}>
+            <SectionTitle size="large">Respaldo</SectionTitle>
+            <SettingsGroup>
+              <SettingsRow
+                icon="cloud"
+                title="Respaldo en la nube"
+                subtitle={syncSubtitle(sync)}
+                onPress={() => void syncNow()}
+              />
+              <SettingsRow
+                icon="upload"
+                title="Exportar copia"
+                subtitle="Guarda todos tus datos en un archivo"
+                onPress={() => void exportCopy()}
+              />
+              <SettingsRow
+                icon="download"
+                title="Importar copia"
+                subtitle="Restaura tus datos desde un archivo"
+                onPress={() => void importCopy()}
+              />
+            </SettingsGroup>
+          </View>
+        ) : null}
         <View style={styles.section}>
           <SectionTitle size="large">Legal</SectionTitle>
           <SettingsGroup>

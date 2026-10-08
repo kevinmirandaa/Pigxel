@@ -18,6 +18,7 @@ import {
 import { maxEmojiVersion } from '../src/design-system/emoji/support';
 import { countGraphemes, isSingleEmoji, validateEmoji } from '../src/lib/emoji';
 import { toFriendlyError } from '../src/data/supabase/errors';
+import { pendingSignOutWarning, relativeTime, syncSubtitle } from '../src/features/sync/status';
 import {
   accountFromRow,
   categoryFromRow,
@@ -2263,5 +2264,41 @@ describe('v1.7.0 · errores de correo', () => {
         .message,
       /Sin conexión/,
     );
+  });
+});
+
+describe('v1.8.0 · estado del respaldo', () => {
+  const base = { status: 'idle' as const, pending: 0, dead: 0, lastSyncAt: null };
+  const now = new Date('2026-10-08T12:00:00Z');
+  it('textos del estado de sincronización', () => {
+    assert.equal(syncSubtitle({ ...base, status: 'syncing' }, now), 'Sincronizando…');
+    assert.match(syncSubtitle({ ...base, status: 'no-backup' }, now), /pendiente de activar/);
+    assert.match(syncSubtitle({ ...base, status: 'error' }, now), /Toca para reintentar/);
+    assert.equal(
+      syncSubtitle({ ...base, status: 'offline', pending: 1 }, now),
+      'Sin conexión · 1 cambio pendiente',
+    );
+    assert.equal(
+      syncSubtitle({ ...base, status: 'offline', pending: 3 }, now),
+      'Sin conexión · 3 cambios pendientes',
+    );
+    assert.match(syncSubtitle({ ...base, status: 'offline' }, now), /están en este teléfono/);
+    assert.equal(syncSubtitle({ ...base, pending: 2 }, now), '2 cambios pendientes');
+    assert.equal(syncSubtitle({ ...base, dead: 1 }, now), '1 cambio no se pudo respaldar');
+    assert.equal(
+      syncSubtitle({ ...base, lastSyncAt: '2026-10-08T11:58:00Z' }, now),
+      'Sincronizado hace 2 min',
+    );
+    assert.equal(syncSubtitle(base, now), 'Todo listo');
+  });
+  it('tiempo relativo', () => {
+    assert.equal(relativeTime('2026-10-08T11:59:50Z', now), 'hace un momento');
+    assert.equal(relativeTime('2026-10-08T09:00:00Z', now), 'hace 3 h');
+    assert.equal(relativeTime('2026-10-06T12:00:00Z', now), 'hace 2 d');
+  });
+  it('aviso al cerrar sesión con cambios sin respaldar', () => {
+    assert.equal(pendingSignOutWarning(0), null);
+    assert.match(pendingSignOutWarning(1) ?? '', /1 cambio sin respaldar/);
+    assert.match(pendingSignOutWarning(4) ?? '', /4 cambios sin respaldar/);
   });
 });

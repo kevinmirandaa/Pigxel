@@ -10,7 +10,18 @@ function toAuthSession(session: Session | null): AuthSession | null {
   return { userId: session.user.id, email: session.user.email ?? '' };
 }
 
-export function createAuthRepository(client: PigxelClient): AuthRepository {
+export interface AuthRepositoryOptions {
+  /**
+   * Sesión guardada en el teléfono, leída SIN red. Sin internet y con el token vencido Supabase no puede
+   * refrescarlo y devuelve "sin sesión"; la app (que guarda sus datos en el teléfono) debe seguir abierta.
+   */
+  readStoredSession?: () => Promise<AuthSession | null>;
+}
+
+export function createAuthRepository(
+  client: PigxelClient,
+  options: AuthRepositoryOptions = {},
+): AuthRepository {
   const auth = client.auth;
   /** `true` mientras se comprueba la contraseña del inicio de sesión: los eventos de sesión se silencian. */
   let gate = false;
@@ -18,8 +29,13 @@ export function createAuthRepository(client: PigxelClient): AuthRepository {
   return {
     async getSession() {
       const { data, error } = await auth.getSession();
+      const session = toAuthSession(data.session);
+      if (session) return session;
+      // Sin internet (o sin sesión): se usa la guardada en el teléfono, si hay.
+      const stored = await options.readStoredSession?.().catch(() => null);
+      if (stored) return stored;
       if (error) throw toFriendlyAuthError(error);
-      return toAuthSession(data.session);
+      return null;
     },
 
     async signUp({ name, email, password }) {
@@ -149,9 +165,18 @@ export function createAuthRepository(client: PigxelClient): AuthRepository {
 
     onAuthStateChange(listener) {
       // Callback síncrono (Supabase desaconseja trabajo async dentro de él).
-      const { data } = auth.onAuthStateChange((_event, session) => {
+      const { data } = auth.onAuthStateChange((event, session) => {
         if (gate) return;
-        listener(toAuthSession(session));
+        const mapped = toAuthSession(session);
+        if (!mapped && event === 'INITIAL_SESSION' && options.readStoredSession) {
+          // Arranque sin internet con el token vencido: no es un cierre de sesión.
+          void options.readStoredSession().then(
+            (stored) => listener(stored),
+            () => listener(null),
+          );
+          return;
+        }
+        listener(mapped);
       });
       return () => data.subscription.unsubscribe();
     },

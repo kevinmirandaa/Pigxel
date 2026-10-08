@@ -34,3 +34,17 @@ export function getSupabase(): SupabaseClient<Database> {
 
   return client;
 }
+
+/** Sesión guardada en el teléfono (SecureStore), leída sin red. */
+export async function readStoredSession(): Promise<{ userId: string; email: string } | null> {
+  if (!env.supabaseUrl) return null;
+  const ref = new URL(env.supabaseUrl).hostname.split('.')[0];
+  const raw = await chunkedSecureStore.getItem(`sb-${ref}-auth-token`);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { user?: { id?: string; email?: string } };
+    return parsed.user?.id ? { userId: parsed.user.id, email: parsed.user.email ?? '' } : null;
+  } catch {
+    return null;
+  }
+}

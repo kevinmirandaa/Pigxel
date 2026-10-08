@@ -18,6 +18,7 @@ import CircleHelp from 'lucide-react-native/icons/circle-question-mark';
 import Cloud from 'lucide-react-native/icons/cloud';
 import CreditCard from 'lucide-react-native/icons/credit-card';
 import Download from 'lucide-react-native/icons/download';
+import Upload from 'lucide-react-native/icons/upload';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
@@ -90,6 +91,7 @@ export const lucideIcons = {
   cloud: Cloud,
   'credit-card': CreditCard,
   download: Download,
+  upload: Upload,
   ellipsis: Ellipsis,
   eye: Eye,
   'eye-off': EyeOff,

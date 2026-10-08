@@ -4,7 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import * as SystemUI from 'expo-system-ui';
 
+import { env } from '@/core/config/env';
 import { AppProviders } from '@/core/providers/AppProviders';
+import { useSyncStore } from '@/data/local/sync/store';
+import { BootstrapScreen } from '@/features/sync';
 import { getRepositories } from '@/data';
 import { useAppFonts, useColorSchemeName, useColors } from '@/design-system';
 import { selectIsAuthenticated, usePreferencesHydrated, useSessionStore } from '@/stores';
@@ -19,6 +22,7 @@ function RootNavigator() {
   const status = useSessionStore((s) => s.status);
   const setSession = useSessionStore((s) => s.setSession);
   const signedIn = useSessionStore(selectIsAuthenticated);
+  const dataReady = useSyncStore((s) => s.ready);
 
   useEffect(() => {
     const { auth } = getRepositories();
@@ -53,6 +57,8 @@ function RootNavigator() {
   }, [ready]);
 
   if (!ready) return null;
+  // Datos locales: la primera vez en este teléfono se descargan antes de mostrar la app.
+  if (env.dataSource === 'local' && signedIn && !dataReady) return <BootstrapScreen />;
 
   return (
     <ThemeProvider value={navTheme}>

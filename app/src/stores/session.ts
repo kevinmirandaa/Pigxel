@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { AuthSession } from '@/data';
+import { onSessionChange } from '@/data/local/activation';
 
 type SessionStatus = 'loading' | 'signed-out' | 'signed-in';
 
@@ -20,7 +21,11 @@ export const useSessionStore = create<SessionState>((set) => ({
   status: 'loading',
   session: null,
   recovering: false,
-  setSession: (session) => set({ session, status: session ? 'signed-in' : 'signed-out' }),
+  setSession: (session) => {
+    // Abre (o cierra) la base de datos local del usuario ANTES de mostrar pantallas que la lean.
+    onSessionChange(session);
+    set({ session, status: session ? 'signed-in' : 'signed-out' });
+  },
   setRecovering: (recovering) => set({ recovering }),
 }));
 
