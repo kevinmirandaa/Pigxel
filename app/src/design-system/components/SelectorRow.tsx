@@ -36,10 +36,9 @@ export function SelectorRow({ label, value, emoji, error, onPress }: SelectorRow
         style={styles.stretch}
       >
         <View style={styles.pill}>
-          <View
-            pointerEvents="none"
-            style={[styles.border, error ? { borderColor: colors.expense } : null]}
-          />
+          {error ? (
+            <View pointerEvents="none" style={[styles.border, { borderColor: colors.expense }]} />
+          ) : null}
           <Text
             variant="fieldInput"
             style={[styles.label, value ? styles.labelSet : null]}

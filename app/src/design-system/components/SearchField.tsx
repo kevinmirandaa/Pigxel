@@ -18,7 +18,6 @@ export function SearchField({ placeholder = 'Buscar', ref, ...rest }: SearchFiel
   const styles = useStyles();
   return (
     <View style={styles.box}>
-      <View pointerEvents="none" style={styles.border} />
       <View pointerEvents="none" style={styles.icon}>
         <Icon
           name="search"

@@ -50,7 +50,6 @@ export default function ConsultScreen() {
       <ScreenHeader title="Consultar" onBack={() => goBackOr(router, '/(tabs)')} />
       <Content style={styles.body}>
         <View style={styles.input}>
-          <View pointerEvents="none" style={styles.border} />
           <TextInput
             keyboardAppearance={scheme}
             value={formatAmountInput(digits)}
@@ -122,7 +121,6 @@ function ReadOnlyPill({ value, color, label }: { value: string; color?: string; 
       accessible
       accessibilityLabel={label ?? `Ahora mismo tienes ${value}`}
     >
-      <View pointerEvents="none" style={styles.border} />
       <Text
         variant="heading"
         numberOfLines={1}

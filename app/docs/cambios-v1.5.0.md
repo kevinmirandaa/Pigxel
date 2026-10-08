@@ -16,3 +16,6 @@ Mismas claves en ambos esquemas; valores claros idénticos a v1.4.0; contraste W
 
 ## Logo blanco (splash en oscuro)
 - Nuevo `assets/brand/logo/logo-blanco.png` (y copia `assets/brand/splash-icon-dark.png`) aportado por el cliente. El splash interno usa el logo blanco real en oscuro (antes se teñía el logo negro) y `app.json` define la variante oscura del splash nativo (fondo negro). El splash nativo solo se ve en una build propia, no en Expo Go.
+
+## Tarjetas sin borde (v1.5.0)
+- Se quita el trazo gris de las tarjetas (`Card`), campos (`PillInput`, `SelectorRow`, `SearchField`, campo de Consultar) y del botón de emoji; el borde rojo de error en los campos se conserva. Radio de tarjeta 20 → 24 (`radii.card`, también el botón Eliminar). El vidrio (botones, píldoras, barra) y el selector segmentado mantienen su trazo.

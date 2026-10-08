@@ -10,6 +10,7 @@ import { registerOpen, registry, unregister } from '../primitives/swipeRegistry'
 import { Text } from '../primitives/Text';
 
 import { useColors } from '../theme';
+import { radii } from '../tokens';
 import type { Colors } from '../tokens/colors';
 
 export interface SwipeRowProps {
@@ -37,7 +38,7 @@ export function SwipeRow({
   confirm,
   onDelete,
   accessibilityLabel,
-  radius = 20,
+  radius = radii.card,
   inGroup = false,
 }: SwipeRowProps) {
   const styles = useStyles();

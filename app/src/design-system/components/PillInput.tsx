@@ -52,10 +52,9 @@ export function PillInput({
           { backgroundColor: variant === 'auth' ? colors.fieldAuth : colors.field },
         ]}
       >
-        <View
-          pointerEvents="none"
-          style={[styles.border, error ? { borderColor: colors.expense } : null]}
-        />
+        {error ? (
+          <View pointerEvents="none" style={[styles.border, { borderColor: colors.expense }]} />
+        ) : null}
         {leftIcon ? (
           <View style={styles.leftIcon} pointerEvents="none">
             <Icon

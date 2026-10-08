@@ -1,6 +1,6 @@
 export const radii = {
   /** Tarjetas de fila, tarjetas de ajustes, caja informativa (get_design_context: rounded-[20px]). */
-  card: 20,
+  card: 24,
   /** Píldoras: campos, botones, segmentados (el radio es ≥ alto/2, p. ej. 30 en 60 pt de alto). */
   pill: 50,
   /** Casillas del código OTP (muestreo: ≈15). */
