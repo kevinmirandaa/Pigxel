@@ -18,26 +18,16 @@ import {
   SettingsRow,
   Text,
 } from '@/design-system';
-import {
-  changeEmailSchema,
-  useProfile,
-  useSettings,
-  useUpdateProfile,
-  useUpdateSettings,
-} from '@/features/settings';
+import { changeEmailSchema, useProfile, useUpdateProfile } from '@/features/settings';
 
 export default function EmailScreen() {
   const router = useRouter();
   const profile = useProfile();
-  const settings = useSettings();
   const updateProfile = useUpdateProfile();
-  const updateSettings = useUpdateSettings();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-
-  const notifications = settings.data?.notifications;
 
   const submit = () => {
     const parsed = changeEmailSchema.safeParse({ email });
@@ -74,17 +64,6 @@ export default function EmailScreen() {
           <SectionTitle size="large">Correo actual</SectionTitle>
           <SettingsGroup>
             <SettingsRow
-              icon="badge-check"
-              title="Verificación del correo"
-              subtitle="Tu correo está verificado"
-              trailing="none"
-              right={
-                <Text variant="caption" tone="secondary" style={styles.verified}>
-                  Verificado
-                </Text>
-              }
-            />
-            <SettingsRow
               icon="mail"
               title="Cambiar correo electrónico"
               onPress={() => {
@@ -93,28 +72,8 @@ export default function EmailScreen() {
               }}
             />
           </SettingsGroup>
-        </View>
-
-        <View style={styles.section}>
-          <SectionTitle size="large">Notificaciones</SectionTitle>
-          <SettingsGroup>
-            <SettingsRow
-              icon="bell"
-              title="Notificaciones por correo"
-              trailing="none"
-              toggle={{
-                value: notifications?.email ?? false,
-                onChange: (value) =>
-                  notifications &&
-                  updateSettings.mutate({ notifications: { ...notifications, email: value } }),
-              }}
-            />
-          </SettingsGroup>
-          {updateSettings.error ? (
-            <InlineMessage>{updateSettings.error.message}</InlineMessage>
-          ) : null}
           <Text variant="description" tone="secondary">
-            Usamos tu correo para avisos importantes y notificaciones de tu cuenta.
+            Con este correo inicias sesión en este teléfono. No se envía a ningún servidor.
           </Text>
         </View>
       </Content>
@@ -122,9 +81,7 @@ export default function EmailScreen() {
       <FormSheet visible={open} title="Cambiar correo electrónico" onClose={close}>
         {sent ? (
           <>
-            <InlineMessage tone="success">
-              Te enviamos un correo de confirmación a ambas direcciones
-            </InlineMessage>
+            <InlineMessage tone="success">Correo actualizado</InlineMessage>
             <PrimaryButton label="Listo" withArrow={false} onPress={close} />
           </>
         ) : (
@@ -166,5 +123,4 @@ const styles = StyleSheet.create({
   body: { marginTop: 24, gap: 28 },
   intro: { alignItems: 'center' },
   section: { gap: 10 },
-  verified: { marginRight: 4 },
 });

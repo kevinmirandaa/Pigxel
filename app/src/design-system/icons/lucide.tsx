@@ -68,7 +68,7 @@ import type { ComponentType } from 'react';
  * ÚNICO sistema de íconos de línea de la app (Lucide). Se importan UNO A UNO desde
  * `lucide-react-native/icons/*` para que el bundle incluya solo estos 61 (no los ~1.700 del paquete).
  * Para añadir un ícono: importarlo aquí y agregarlo al mapa (el test de íconos verifica que exista).
- * Se usan con `<Icon name="…" />` (primitives/Icon.tsx); catálogo y mapa de reemplazo: docs/fidelity-iconos.md.
+ * Se usan con `<Icon name="…" />` (primitives/Icon.tsx).
  */
 export const lucideIcons = {
   'arrow-right': ArrowRight,

@@ -1,40 +1,33 @@
-/** Cableado de los datos locales en la app (expo-sqlite + Supabase solo para cuenta y respaldo). */
-import {
-  FriendlyError,
-  isFunctionUnavailable,
-  DELETE_ACCOUNT_UNAVAILABLE,
-  toFriendlyError,
-} from '../supabase/errors';
+/** Cableado de los datos locales en la app (expo-sqlite + expo-crypto). Nada sale del teléfono. */
 import type { Repositories } from '../repositories';
-import { getSupabase, readStoredSession } from '../supabase/client';
-import { createAuthRepository } from '../supabase/repositories/auth';
-import { createLocalContext } from './context';
+import { createLocalAuth, type LocalAuth } from './auth';
+import { createLocalContext, type LocalContext } from './context';
 import { deleteExpoDatabase, openExpoDriver } from './expoDriver';
+import { expoPasswordHasher } from './passwordHasher';
+import { AUTH_MIGRATIONS, migrate } from './schema';
 
-const dbFile = (userId: string) => `pigxel-${userId}.db`;
+const dbFile = (userId: string) => `pigxel-local-${userId}.db`;
 
-export const localContext = createLocalContext({
+let auth: LocalAuth | null = null;
+
+/** Base de identidad: se abre la primera vez que se usa. */
+function getAuth(): LocalAuth {
+  if (!auth) {
+    const db = openExpoDriver('pigxel-auth.db');
+    migrate(db, AUTH_MIGRATIONS);
+    auth = createLocalAuth(db, expoPasswordHasher);
+  }
+  return auth;
+}
+
+export const localContext: LocalContext = createLocalContext({
   openDb: (userId) => openExpoDriver(dbFile(userId)),
   deleteDbFile: (userId) => deleteExpoDatabase(dbFile(userId)),
-  changeEmail: async (email) => {
-    const { error } = await getSupabase().auth.updateUser({ email });
-    if (error) throw toFriendlyError(error);
-  },
-  deleteRemoteAccount: async () => {
-    const client = getSupabase();
-    const { error } = await client.functions.invoke('delete-account');
-    if (error) {
-      if (isFunctionUnavailable(error)) throw new FriendlyError(DELETE_ACCOUNT_UNAVAILABLE);
-      throw toFriendlyError(error);
-    }
-    await client.auth.signOut();
-  },
+  userName: (userId) => getAuth().userName(userId),
+  changeEmail: (userId, email) => getAuth().changeEmail(userId, email),
+  deleteUser: (userId) => getAuth().deleteUser(userId),
 });
 
-/** Auth real (Supabase) + datos locales del usuario activo. */
 export function createLocalRuntimeRepositories(): Repositories {
-  return {
-    auth: createAuthRepository(getSupabase(), { readStoredSession }),
-    ...localContext.proxy(),
-  };
+  return { auth: getAuth(), ...localContext.proxy() };
 }

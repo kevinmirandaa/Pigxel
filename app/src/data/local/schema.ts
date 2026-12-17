@@ -1,15 +1,12 @@
 /**
- * Esquema SQLite local (una base de datos por usuario). Migraciones numeradas con `PRAGMA user_version`.
- * Espejo del esquema de Supabase: mismos nombres de columna (snake_case), ids de cliente, fechas ISO (texto),
- * `updated_at` y `deleted_at` (borrado lógico) en todas las tablas de datos, y una bandeja de salida (`outbox`)
- * con las filas pendientes de subir.
+ * Esquemas SQLite. Todo vive en el teléfono: una base de identidad (usuarios y sesión) y una base de datos
+ * financiera por usuario. Migraciones numeradas con `PRAGMA user_version`; montos enteros y fechas ISO (texto).
  */
 import type { SqlDriver } from './driver';
 
-const MIGRATIONS: readonly string[] = [
+/** Datos financieros de UN usuario. Las claves foráneas hacen la cascada de borrado. */
+export const DATA_MIGRATIONS: readonly string[] = [
   `
-  create table meta (key text primary key, value text);
-
   create table profile (
     id text primary key,
     full_name text not null default '',
@@ -25,7 +22,7 @@ const MIGRATIONS: readonly string[] = [
     language text not null default 'es',
     appearance text not null default 'system',
     limit_enabled integer not null default 0,
-    limit_amount integer not null default 0,
+    limit_amount integer not null default 0 check (limit_amount >= 0),
     limit_period text not null default 'monthly',
     notify_subscriptions integer not null default 1,
     notify_goals integer not null default 1,
@@ -38,34 +35,28 @@ const MIGRATIONS: readonly string[] = [
     name text not null,
     description text,
     icon text not null,
-    initial_amount integer not null default 0,
-    created_at text not null,
-    updated_at text not null,
-    deleted_at text
+    initial_amount integer not null default 0 check (initial_amount >= 0),
+    created_at text not null
   );
 
   create table categories (
     id text primary key,
     name text not null,
     icon text not null,
-    created_at text not null,
-    updated_at text not null,
-    deleted_at text
+    created_at text not null
   );
-  create unique index categories_name_uq on categories (lower(name)) where deleted_at is null;
+  create unique index categories_name_uq on categories (lower(name));
 
   create table transactions (
     id text primary key,
-    account_id text not null,
-    category_id text,
+    account_id text not null references accounts (id) on delete cascade,
+    category_id text references categories (id) on delete set null,
     type text not null check (type in ('income','expense')),
     title text not null default '',
     amount integer not null check (amount > 0),
     icon text,
     occurred_at text not null,
-    created_at text not null,
-    updated_at text not null,
-    deleted_at text
+    created_at text not null
   );
   create index transactions_account_idx on transactions (account_id);
   create index transactions_category_idx on transactions (category_id);
@@ -75,50 +66,51 @@ const MIGRATIONS: readonly string[] = [
     id text primary key,
     name text not null,
     icon text not null,
-    cost integer not null default 0,
+    cost integer not null default 0 check (cost >= 0),
     status text not null default 'active',
     plan text not null default 'monthly',
     next_charge_at text not null,
-    created_at text not null,
-    updated_at text not null,
-    deleted_at text
+    created_at text not null
   );
 
   create table goals (
     id text primary key,
     name text not null,
     icon text not null,
-    target_amount integer not null,
-    current_amount integer not null default 0,
-    created_at text not null,
-    updated_at text not null,
-    deleted_at text
+    target_amount integer not null check (target_amount > 0),
+    current_amount integer not null default 0 check (current_amount >= 0),
+    created_at text not null
   );
-
-  -- Filas pendientes de subir (una entrada por fila; al subir se lee su estado ACTUAL, borrado lógico incluido).
-  create table outbox (
-    tbl text not null,
-    row_id text not null,
-    queued_at text not null,
-    attempts integer not null default 0,
-    last_error text,
-    dead integer not null default 0,
-    primary key (tbl, row_id)
-  );
-
-  -- Última marca de descarga por tabla.
-  create table sync_state (tbl text primary key, cursor text);
   `,
 ];
 
-export const SCHEMA_VERSION = MIGRATIONS.length;
+/** Identidad: usuarios de ESTE teléfono y cuál tiene la sesión abierta. La contraseña solo se guarda como hash. */
+export const AUTH_MIGRATIONS: readonly string[] = [
+  `
+  create table users (
+    id text primary key,
+    email text not null unique,
+    name text not null,
+    salt text not null,
+    password_hash text not null,
+    created_at text not null
+  );
+  create table session (
+    id integer primary key check (id = 1),
+    user_id text not null references users (id) on delete cascade
+  );
+  `,
+];
 
-/** Aplica las migraciones que falten. Idempotente. */
-export function migrate(db: SqlDriver): void {
+export const SCHEMA_VERSION = DATA_MIGRATIONS.length;
+
+/** Activa las claves foráneas y aplica las migraciones que falten. Idempotente. */
+export function migrate(db: SqlDriver, migrations: readonly string[] = DATA_MIGRATIONS): void {
+  db.exec('pragma foreign_keys = on');
   const current = db.get<{ user_version: number }>('pragma user_version')?.user_version ?? 0;
-  for (let v = current; v < MIGRATIONS.length; v += 1) {
+  for (let v = current; v < migrations.length; v += 1) {
     db.transaction(() => {
-      db.exec(MIGRATIONS[v] as string);
+      db.exec(migrations[v] as string);
       db.exec(`pragma user_version = ${v + 1}`);
     });
   }

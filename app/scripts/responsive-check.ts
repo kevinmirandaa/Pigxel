@@ -88,12 +88,6 @@ const rows: Row[] = [
     limit: (w) => cw(w),
   },
   {
-    component: 'OtpInput (bloque, margen +6)',
-    rule: 'contenido − 12',
-    width: (w) => m.otpBlockWidth(w),
-    limit: (w) => cw(w),
-  },
-  {
     component: 'EmptyState (texto máx. 266)',
     rule: 'min(contenido, 266)',
     width: (w) => Math.min(cw(w), 266),
@@ -141,7 +135,6 @@ out.push(
   `| Medida | ${WIDTHS.join(' | ')} |`,
   `|---|${WIDTHS.map(() => '---').join('|')}|`,
   `| Ancho de la columna de la app | ${WIDTHS.map((w) => f(m.columnWidth(w))).join(' | ')} |`,
-  `| Casilla OTP (6 + 5 espacios de 5,4) | ${WIDTHS.map((w) => f(m.otpCellWidth(m.otpBlockWidth(w)))).join(' | ')} |`,
   `| Margen izquierdo del tab bar (249 centrado) | ${WIDTHS.map((w) => f(m.centeredLeft(w, 249))).join(' | ')} |`,
   `| Espacio de texto en una fila (junto a emoji y monto) | ${WIDTHS.map((w) => f(m.rowTextWidth(cw(w)))).join(' | ')} |`,
   `| Paso entre días en la gráfica (7 puntos, 22 pt de relleno) | ${WIDTHS.map((w) => f((cw(w) - 44) / 6)).join(' | ')} |`,

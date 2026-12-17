@@ -15,7 +15,7 @@ export interface AuthHeaderProps {
 /**
  * Cabecera de las pantallas de entrada: botón atrás de vidrio, título 40 Bold (líneas de 48) y subtítulo 20
  * gris (líneas de 24), alineados al margen de 36 pt. El Figma los coloca en x=42 y con espacios que varían
- * entre pantallas (95/102, 10–15 pt): se normalizan (ver docs/fidelity-auth.md).
+ * entre pantallas (95/102, 10–15 pt): se normalizan.
  */
 export function AuthHeader({ title, subtitle, onBack }: AuthHeaderProps) {
   return (

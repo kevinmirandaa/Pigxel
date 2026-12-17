@@ -1,7 +1,6 @@
 /**
- * Repositorios LOCALES (SQLite): mismo contrato que los de Supabase y el mock, mismas validaciones y mensajes.
- * Toda escritura es atómica, deja la fila en la bandeja de salida (`outbox`) y avisa a `deps.onWrite` (el motor de
- * sincronización la sube cuando hay internet). Los borrados son LÓGICOS (`deleted_at`). Sin React Native.
+ * Repositorios LOCALES (SQLite): mismo contrato que el mock. Toda escritura es atómica y los borrados son reales
+ * (la base hace la cascada con sus claves foráneas). Sin React Native.
  */
 import { applyContribution } from '../../features/goals/contribute';
 import { validateEmoji } from '../../lib/emoji';
@@ -33,32 +32,18 @@ import type {
   SubscriptionRepository,
   TransactionRepository,
 } from '../repositories';
-import { FriendlyError } from '../supabase/errors';
-import { settingsPatchToRow } from '../supabase/mappers';
-import { buildWeeklySeries, sumAmounts, weekRange } from '../supabase/week';
+import { FriendlyError } from '../shared/errors';
+import { buildWeeklySeries, sumAmounts, weekRange } from '../shared/week';
 import type { SqlDriver, SqlValue } from './driver';
 import { newId, nowIso } from './ids';
-
-export type SyncTable =
-  | 'accounts'
-  | 'categories'
-  | 'transactions'
-  | 'subscriptions'
-  | 'goals'
-  | 'profiles'
-  | 'user_settings';
 
 export interface LocalDeps {
   db: SqlDriver;
   userId: string;
-  /** Se llama tras cada escritura (el motor de sincronización la programa). */
-  onWrite?: () => void;
-  /** Cambio de correo: vive en Auth (necesita internet). */
-  changeEmail?: (email: string) => Promise<void>;
-  /** Borra la cuenta en la nube (Edge Function). */
-  deleteRemoteAccount?: () => Promise<void>;
-  /** Borra el archivo local del usuario. */
-  wipeLocal?: () => void;
+  /** Cambia el correo con el que se inicia sesión. */
+  changeEmail?: (userId: string, email: string) => void;
+  /** Borra la base del usuario y su cuenta. */
+  deleteUser?: () => void;
 }
 
 const fold = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -68,24 +53,6 @@ const STATUSES: SubscriptionStatus[] = ['active', 'inactive'];
 
 const DEFAULT_EXPENSE_EMOJI = '💸';
 const DEFAULT_INCOME_EMOJI = '💰';
-
-export function markDirty(db: SqlDriver, table: SyncTable, id: string): void {
-  db.run(
-    `insert or replace into outbox (tbl, row_id, queued_at, attempts, last_error, dead)
-     values (?, ?, ?, 0, null, 0)`,
-    [table, id, nowIso()],
-  );
-}
-
-/** Escritura atómica + bandeja de salida + aviso al motor. */
-function write<T>(
-  deps: LocalDeps,
-  fn: (db: SqlDriver, touch: (t: SyncTable, id: string) => void) => T,
-): T {
-  const result = deps.db.transaction(() => fn(deps.db, (t, id) => markDirty(deps.db, t, id)));
-  deps.onWrite?.();
-  return result;
-}
 
 interface AccountRow {
   id: string;
@@ -111,14 +78,14 @@ const ACCOUNT_SELECT = `
   select a.id, a.name, a.description, a.icon, a.initial_amount,
          a.initial_amount + coalesce((
            select sum(case t.type when 'income' then t.amount else -t.amount end)
-           from transactions t where t.account_id = a.id and t.deleted_at is null
+           from transactions t where t.account_id = a.id
          ), 0) as balance
-  from accounts a where a.deleted_at is null`;
+  from accounts a`;
 
 function createLocalAccountRepository(deps: LocalDeps): AccountRepository {
   const { db } = deps;
   const byId = (id: string): Account => {
-    const row = db.get<AccountRow>(`${ACCOUNT_SELECT} and a.id = ?`, [id]);
+    const row = db.get<AccountRow>(`${ACCOUNT_SELECT} where a.id = ?`, [id]);
     if (!row) throw new FriendlyError('No encontramos ese elemento');
     return toAccount(row);
   };
@@ -142,15 +109,11 @@ function createLocalAccountRepository(deps: LocalDeps): AccountRepository {
         throw new FriendlyError('La descripción es demasiado larga (máximo 120 caracteres)');
       }
       const id = newId();
-      const ts = nowIso();
-      write(deps, (d, touch) => {
-        d.run(
-          `insert into accounts (id, name, description, icon, initial_amount, created_at, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?)`,
-          [id, cleanName, cleanDescription, icon, initialAmount, ts, ts],
-        );
-        touch('accounts', id);
-      });
+      db.run(
+        `insert into accounts (id, name, description, icon, initial_amount, created_at)
+         values (?, ?, ?, ?, ?, ?)`,
+        [id, cleanName, cleanDescription, icon, initialAmount, nowIso()],
+      );
       return byId(id);
     },
 
@@ -159,36 +122,14 @@ function createLocalAccountRepository(deps: LocalDeps): AccountRepository {
     },
 
     async delete(id) {
-      const exists = db.get<{ id: string }>(
-        'select id from accounts where id = ? and deleted_at is null',
-        [id],
-      );
-      if (!exists) throw new FriendlyError('No encontramos ese elemento');
-      write(deps, (d, touch) => {
-        const ts = nowIso();
-        const txs = d.all<{ id: string }>(
-          'select id from transactions where account_id = ? and deleted_at is null',
-          [id],
-        );
-        for (const t of txs) {
-          d.run('update transactions set deleted_at = ?, updated_at = ? where id = ?', [
-            ts,
-            ts,
-            t.id,
-          ]);
-          touch('transactions', t.id);
-        }
-        d.run('update accounts set deleted_at = ?, updated_at = ? where id = ?', [ts, ts, id]);
-        touch('accounts', id);
-      });
+      const { changes } = db.run('delete from accounts where id = ?', [id]);
+      if (!changes) throw new FriendlyError('No encontramos ese elemento');
     },
 
     async countTransactions(id) {
       return (
-        db.get<{ n: number }>(
-          'select count(*) as n from transactions where account_id = ? and deleted_at is null',
-          [id],
-        )?.n ?? 0
+        db.get<{ n: number }>('select count(*) as n from transactions where account_id = ?', [id])
+          ?.n ?? 0
       );
     },
   };
@@ -199,7 +140,7 @@ function createLocalCategoryRepository(deps: LocalDeps): CategoryRepository {
   return {
     async list() {
       return db
-        .all<Category>('select id, name, icon from categories where deleted_at is null')
+        .all<Category>('select id, name, icon from categories')
         .sort((a, b) => collate(a.name, b.name));
     },
 
@@ -208,54 +149,29 @@ function createLocalCategoryRepository(deps: LocalDeps): CategoryRepository {
       if (!cleanName) throw new FriendlyError('Ingresa un nombre');
       if (cleanName.length > 40) throw new FriendlyError('El nombre es demasiado largo');
       if (!validateEmoji(icon)) throw new FriendlyError('Elige un solo emoji');
-      const dup = db.get<{ id: string }>(
-        'select id from categories where lower(name) = lower(?) and deleted_at is null',
-        [cleanName],
-      );
+      const dup = db.get<{ id: string }>('select id from categories where lower(name) = lower(?)', [
+        cleanName,
+      ]);
       if (dup) throw new FriendlyError('Ya tienes una categoría con ese nombre');
       const id = newId();
-      const ts = nowIso();
-      write(deps, (d, touch) => {
-        d.run(
-          'insert into categories (id, name, icon, created_at, updated_at) values (?, ?, ?, ?, ?)',
-          [id, cleanName, icon, ts, ts],
-        );
-        touch('categories', id);
-      });
+      db.run('insert into categories (id, name, icon, created_at) values (?, ?, ?, ?)', [
+        id,
+        cleanName,
+        icon,
+        nowIso(),
+      ]);
       return { id, name: cleanName, icon };
     },
 
     async delete(id) {
-      const exists = db.get<{ id: string }>(
-        'select id from categories where id = ? and deleted_at is null',
-        [id],
-      );
-      if (!exists) throw new FriendlyError('No encontramos ese elemento');
-      write(deps, (d, touch) => {
-        const ts = nowIso();
-        // Sus movimientos se conservan y quedan "Sin categoría" (como `on delete set null`).
-        const txs = d.all<{ id: string }>(
-          'select id from transactions where category_id = ? and deleted_at is null',
-          [id],
-        );
-        for (const t of txs) {
-          d.run('update transactions set category_id = null, updated_at = ? where id = ?', [
-            ts,
-            t.id,
-          ]);
-          touch('transactions', t.id);
-        }
-        d.run('update categories set deleted_at = ?, updated_at = ? where id = ?', [ts, ts, id]);
-        touch('categories', id);
-      });
+      const { changes } = db.run('delete from categories where id = ?', [id]);
+      if (!changes) throw new FriendlyError('No encontramos ese elemento');
     },
 
     async countTransactions(id) {
       return (
-        db.get<{ n: number }>(
-          'select count(*) as n from transactions where category_id = ? and deleted_at is null',
-          [id],
-        )?.n ?? 0
+        db.get<{ n: number }>('select count(*) as n from transactions where category_id = ?', [id])
+          ?.n ?? 0
       );
     },
   };
@@ -278,8 +194,8 @@ const TX_SELECT = `
   select t.id, t.type, t.title, t.amount, t.account_id, t.category_id, t.icon, t.occurred_at,
          c.name as cat_name, c.icon as cat_icon
   from transactions t
-  left join categories c on c.id = t.category_id and c.deleted_at is null
-  where t.deleted_at is null`;
+  left join categories c on c.id = t.category_id
+  where 1 = 1`;
 
 function toTransaction(row: TxRow): Transaction {
   const type = row.type as TransactionType;
@@ -306,7 +222,7 @@ function createLocalTransactionRepository(deps: LocalDeps): TransactionRepositor
     const { start, end } = weekRange();
     return db.all<{ amount: number; occurred_at: string }>(
       `select amount, occurred_at from transactions
-       where deleted_at is null and type = ? and occurred_at >= ? and occurred_at < ?`,
+       where type = ? and occurred_at >= ? and occurred_at < ?`,
       [type, start.toISOString(), end.toISOString()],
     );
   }
@@ -337,42 +253,25 @@ function createLocalTransactionRepository(deps: LocalDeps): TransactionRepositor
         throw new FriendlyError('Elige un solo emoji');
       const cleanTitle = title.trim();
       if (cleanTitle.length > 120) throw new FriendlyError('La descripción es demasiado larga');
-      const account = db.get<{ id: string }>(
-        'select id from accounts where id = ? and deleted_at is null',
-        [accountId],
-      );
+      const account = db.get<{ id: string }>('select id from accounts where id = ?', [accountId]);
       const category =
         categoryId === null
           ? true
-          : db.get<{ id: string }>(
-              'select id from categories where id = ? and deleted_at is null',
-              [categoryId],
-            );
+          : db.get<{ id: string }>('select id from categories where id = ?', [categoryId]);
       if (!account || !category) throw new FriendlyError('La cuenta o la categoría no es válida');
       const id = newId();
       const ts = nowIso();
-      write(deps, (d, touch) => {
-        d.run(
-          `insert into transactions (id, account_id, category_id, type, title, amount, icon, occurred_at, created_at, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [id, accountId, categoryId, type, cleanTitle, amount, icon ?? null, ts, ts, ts],
-        );
-        touch('transactions', id);
-      });
+      db.run(
+        `insert into transactions (id, account_id, category_id, type, title, amount, icon, occurred_at, created_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, accountId, categoryId, type, cleanTitle, amount, icon ?? null, ts, ts],
+      );
       return toTransaction(db.get<TxRow>(`${TX_SELECT} and t.id = ?`, [id]) as TxRow);
     },
 
     async delete(id) {
-      const exists = db.get<{ id: string }>(
-        'select id from transactions where id = ? and deleted_at is null',
-        [id],
-      );
-      if (!exists) throw new FriendlyError('No encontramos ese elemento');
-      write(deps, (d, touch) => {
-        const ts = nowIso();
-        d.run('update transactions set deleted_at = ?, updated_at = ? where id = ?', [ts, ts, id]);
-        touch('transactions', id);
-      });
+      const { changes } = db.run('delete from transactions where id = ?', [id]);
+      if (!changes) throw new FriendlyError('No encontramos ese elemento');
     },
 
     async getPeriodTotal(type) {
@@ -407,13 +306,12 @@ function toSubscription(row: SubRow): Subscription {
   };
 }
 
-const SUB_SELECT =
-  'select id, name, icon, cost, status, plan, next_charge_at from subscriptions where deleted_at is null';
+const SUB_SELECT = 'select id, name, icon, cost, status, plan, next_charge_at from subscriptions';
 
 function createLocalSubscriptionRepository(deps: LocalDeps): SubscriptionRepository {
   const { db } = deps;
   const byId = (id: string): Subscription => {
-    const row = db.get<SubRow>(`${SUB_SELECT} and id = ?`, [id]);
+    const row = db.get<SubRow>(`${SUB_SELECT} where id = ?`, [id]);
     if (!row) throw new FriendlyError('No encontramos esa suscripción');
     return toSubscription(row);
   };
@@ -436,41 +334,33 @@ function createLocalSubscriptionRepository(deps: LocalDeps): SubscriptionReposit
       if (!PLANS.includes(plan)) throw new FriendlyError('Elige un plan válido');
       if (!STATUSES.includes(status)) throw new FriendlyError('Elige un estado válido');
       const id = newId();
-      const ts = nowIso();
       const next = firstChargeAt ?? toLocalDateString(addPlanPeriod(new Date(), plan));
-      write(deps, (d, touch) => {
-        d.run(
-          `insert into subscriptions (id, name, icon, cost, status, plan, next_charge_at, created_at, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [id, cleanName, icon, cost, status, plan, next, ts, ts],
-        );
-        touch('subscriptions', id);
-      });
+      db.run(
+        `insert into subscriptions (id, name, icon, cost, status, plan, next_charge_at, created_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, cleanName, icon, cost, status, plan, next, nowIso()],
+      );
       return byId(id);
     },
 
     async markPaid(id) {
-      const row = db.get<SubRow>(`${SUB_SELECT} and id = ?`, [id]);
+      const row = db.get<SubRow>(`${SUB_SELECT} where id = ?`, [id]);
       if (!row) throw new FriendlyError('No encontramos esa suscripción');
       const next = nextChargeAfterPayment(
         parseLocalDate(row.next_charge_at),
         row.plan as SubscriptionPlan,
         new Date(),
       );
-      write(deps, (d, touch) => {
-        d.run('update subscriptions set next_charge_at = ?, updated_at = ? where id = ?', [
-          toLocalDateString(next),
-          nowIso(),
-          id,
-        ]);
-        touch('subscriptions', id);
-      });
+      db.run('update subscriptions set next_charge_at = ? where id = ?', [
+        toLocalDateString(next),
+        id,
+      ]);
       return byId(id);
     },
 
     async getMonthlyCost() {
       const rows = db.all<{ cost: number; plan: string }>(
-        `select cost, plan from subscriptions where deleted_at is null and status = 'active'`,
+        `select cost, plan from subscriptions where status = 'active'`,
       );
       return Math.round(
         rows.reduce((sum, r) => sum + monthlyEquivalent(r.cost, r.plan as SubscriptionPlan), 0),
@@ -478,16 +368,8 @@ function createLocalSubscriptionRepository(deps: LocalDeps): SubscriptionReposit
     },
 
     async delete(id) {
-      const exists = db.get<{ id: string }>(
-        'select id from subscriptions where id = ? and deleted_at is null',
-        [id],
-      );
-      if (!exists) throw new FriendlyError('No encontramos ese elemento');
-      write(deps, (d, touch) => {
-        const ts = nowIso();
-        d.run('update subscriptions set deleted_at = ?, updated_at = ? where id = ?', [ts, ts, id]);
-        touch('subscriptions', id);
-      });
+      const { changes } = db.run('delete from subscriptions where id = ?', [id]);
+      if (!changes) throw new FriendlyError('No encontramos ese elemento');
     },
   };
 }
@@ -511,13 +393,12 @@ function toGoal(row: GoalRow): Goal {
   };
 }
 
-const GOAL_SELECT =
-  'select id, name, icon, target_amount, current_amount from goals where deleted_at is null';
+const GOAL_SELECT = 'select id, name, icon, target_amount, current_amount from goals';
 
 function createLocalGoalRepository(deps: LocalDeps): GoalRepository {
   const { db } = deps;
   const byId = (id: string): Goal => {
-    const row = db.get<GoalRow>(`${GOAL_SELECT} and id = ?`, [id]);
+    const row = db.get<GoalRow>(`${GOAL_SELECT} where id = ?`, [id]);
     if (!row) throw new FriendlyError('No encontramos ese objetivo');
     return toGoal(row);
   };
@@ -541,15 +422,11 @@ function createLocalGoalRepository(deps: LocalDeps): GoalRepository {
         throw new FriendlyError('El monto inicial no puede superar el objetivo');
       }
       const id = newId();
-      const ts = nowIso();
-      write(deps, (d, touch) => {
-        d.run(
-          `insert into goals (id, name, icon, target_amount, current_amount, created_at, updated_at)
-           values (?, ?, ?, ?, ?, ?, ?)`,
-          [id, cleanName, icon, targetAmount, initialAmount, ts, ts],
-        );
-        touch('goals', id);
-      });
+      db.run(
+        `insert into goals (id, name, icon, target_amount, current_amount, created_at)
+         values (?, ?, ?, ?, ?, ?)`,
+        [id, cleanName, icon, targetAmount, initialAmount, nowIso()],
+      );
       return byId(id);
     },
 
@@ -557,30 +434,18 @@ function createLocalGoalRepository(deps: LocalDeps): GoalRepository {
       if (!Number.isInteger(amount) || amount <= 0) {
         throw new FriendlyError('El abono debe ser un entero mayor que 0');
       }
-      const row = db.get<GoalRow>(`${GOAL_SELECT} and id = ?`, [id]);
+      const row = db.get<GoalRow>(`${GOAL_SELECT} where id = ?`, [id]);
       if (!row) throw new FriendlyError('No encontramos ese objetivo');
-      write(deps, (d, touch) => {
-        d.run('update goals set current_amount = ?, updated_at = ? where id = ?', [
-          applyContribution(row.current_amount, row.target_amount, amount),
-          nowIso(),
-          id,
-        ]);
-        touch('goals', id);
-      });
+      db.run('update goals set current_amount = ? where id = ?', [
+        applyContribution(row.current_amount, row.target_amount, amount),
+        id,
+      ]);
       return byId(id);
     },
 
     async delete(id) {
-      const exists = db.get<{ id: string }>(
-        'select id from goals where id = ? and deleted_at is null',
-        [id],
-      );
-      if (!exists) throw new FriendlyError('No encontramos ese elemento');
-      write(deps, (d, touch) => {
-        const ts = nowIso();
-        d.run('update goals set deleted_at = ?, updated_at = ? where id = ?', [ts, ts, id]);
-        touch('goals', id);
-      });
+      const { changes } = db.run('delete from goals where id = ?', [id]);
+      if (!changes) throw new FriendlyError('No encontramos ese elemento');
     },
   };
 }
@@ -661,15 +526,14 @@ function createLocalSettingsRepository(deps: LocalDeps): SettingsRepository {
         params.push(patch.phone);
       }
       if (patch.email !== undefined) {
-        // El correo vive en Auth: necesita internet y confirmación; el perfil local no cambia hasta entonces.
-        if (!deps.changeEmail) throw new FriendlyError('Necesitas internet para cambiar el correo');
-        await deps.changeEmail(patch.email.trim());
+        const email = patch.email.trim().toLowerCase();
+        if (!deps.changeEmail) throw new FriendlyError('No pudimos cambiar el correo');
+        deps.changeEmail(userId, email); // falla si otra cuenta de este teléfono ya lo usa
+        sets.push('email = ?');
+        params.push(email);
       }
       if (sets.length > 0) {
-        write(deps, (d, touch) => {
-          d.run(`update profile set ${sets.join(', ')}, updated_at = ?`, [...params, nowIso()]);
-          touch('profiles', userId);
-        });
+        db.run(`update profile set ${sets.join(', ')}, updated_at = ?`, [...params, nowIso()]);
       }
       return readProfile();
     },
@@ -679,30 +543,33 @@ function createLocalSettingsRepository(deps: LocalDeps): SettingsRepository {
     },
 
     async updateSettings(patch) {
-      const row = settingsPatchToRow(patch) as Record<string, unknown>;
-      const keys = Object.keys(row);
-      if (keys.length > 0) {
-        write(deps, (d, touch) => {
-          const sets = keys.map((k) => `${k} = ?`);
-          const params = keys.map((k) => {
-            const v = row[k];
-            return typeof v === 'boolean' ? (v ? 1 : 0) : (v as SqlValue);
-          });
-          d.run(`update settings set ${sets.join(', ')}, updated_at = ? where id = 1`, [
-            ...params,
-            nowIso(),
-          ]);
-          touch('user_settings', userId);
-        });
+      const limit = patch.spendingLimit;
+      const notifications = patch.notifications;
+      const columns: Record<string, string | number | boolean | undefined> = {
+        currency: patch.currency,
+        language: patch.language,
+        appearance: patch.appearance,
+        limit_enabled: limit?.enabled,
+        limit_amount: limit?.amount,
+        limit_period: limit?.period,
+        notify_subscriptions: notifications?.subscriptions,
+        notify_goals: notifications?.goals,
+        notify_email: notifications?.email,
+      };
+      const entries = Object.entries(columns).filter(([, v]) => v !== undefined);
+      if (entries.length > 0) {
+        const sets = entries.map(([k]) => `${k} = ?`);
+        const params = entries.map(([, v]) => (typeof v === 'boolean' ? (v ? 1 : 0) : v!));
+        db.run(`update settings set ${sets.join(', ')}, updated_at = ? where id = 1`, [
+          ...params,
+          nowIso(),
+        ]);
       }
       return readSettings();
     },
 
     async deleteAccount() {
-      if (!deps.deleteRemoteAccount)
-        throw new FriendlyError('Necesitas internet para eliminar la cuenta');
-      await deps.deleteRemoteAccount();
-      deps.wipeLocal?.();
+      deps.deleteUser?.();
     },
   };
 }

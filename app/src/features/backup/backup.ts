@@ -1,13 +1,11 @@
 /**
  * Copia de respaldo manual (JSON legible) de los datos LOCALES del usuario. Sin React Native. Nunca incluye tokens,
- * contraseñas ni datos de otros usuarios. Importar REEMPLAZA los datos locales (lo que no esté en la copia se borra
- * y viaja a la nube como borrado) y deja todo marcado para subir.
+ * contraseñas ni datos de otros usuarios. Importar REEMPLAZA los datos locales por los de la copia.
  */
 import { z } from 'zod';
 
 import type { SqlDriver } from '../../data/local/driver';
 import { nowIso } from '../../data/local/ids';
-import { markDirty } from '../../data/local/repositories';
 import { validateEmoji } from '../../lib/emoji';
 
 const BACKUP_VERSION = 1;
@@ -95,7 +93,7 @@ type Row = Record<string, unknown>;
 
 export function buildBackup(db: SqlDriver, now: Date = new Date()): BackupFile {
   const live = (table: string, cols: string, order: string): Row[] =>
-    db.all<Row>(`select ${cols} from ${table} where deleted_at is null order by ${order}`);
+    db.all<Row>(`select ${cols} from ${table} order by ${order}`);
   const profile = db.get<Row>('select full_name, username, phone from profile limit 1');
   const s = db.get<Row>('select * from settings where id = 1');
   return backupSchema.parse({
@@ -173,91 +171,27 @@ export function parseBackup(text: string): BackupFile {
   return b;
 }
 
+// Primero los movimientos (dependen de cuentas y categorías).
 const TABLES = ['transactions', 'accounts', 'categories', 'subscriptions', 'goals'] as const;
 
-/** Reemplaza los datos locales por los de la copia (atómico) y deja todo pendiente de subir. */
-export function restoreBackup(db: SqlDriver, backup: BackupFile, userId: string): void {
+/** Reemplaza los datos locales por los de la copia (atómico: todo o nada). */
+export function restoreBackup(db: SqlDriver, backup: BackupFile): void {
   db.transaction(() => {
-    const ts = nowIso();
-    // Lo que existe y no está en la copia se borra (lógicamente, para que el borrado llegue a la nube).
-    for (const table of TABLES) {
-      const existing = db.all<{ id: string }>(`select id from ${table} where deleted_at is null`);
-      for (const row of existing) {
-        db.run(`update ${table} set deleted_at = ?, updated_at = ? where id = ?`, [ts, ts, row.id]);
-        markDirty(db, table, row.id);
-      }
-    }
-    const upsert = (table: string, cols: string[], values: (string | number | null)[]) => {
-      const updates = cols
-        .filter((c) => c !== 'id')
-        .map((c) => `${c} = excluded.${c}`)
-        .concat(['deleted_at = null', 'updated_at = excluded.updated_at']);
+    for (const table of TABLES) db.run(`delete from ${table}`);
+    const insert = (table: string, row: Record<string, string | number | null>) => {
+      const cols = Object.keys(row);
       db.run(
-        `insert into ${table} (${cols.join(', ')}, updated_at) values (${cols.map(() => '?').join(', ')}, ?)
-         on conflict(id) do update set ${updates.join(', ')}`,
-        [...values, ts],
+        `insert into ${table} (${cols.join(', ')}) values (${cols.map(() => '?').join(', ')})`,
+        Object.values(row),
       );
     };
-    for (const a of backup.accounts) {
-      upsert(
-        'accounts',
-        ['id', 'name', 'description', 'icon', 'initial_amount', 'created_at'],
-        [a.id, a.name, a.description, a.icon, a.initial_amount, a.created_at],
-      );
-      markDirty(db, 'accounts', a.id);
-    }
-    for (const c of backup.categories) {
-      upsert(
-        'categories',
-        ['id', 'name', 'icon', 'created_at'],
-        [c.id, c.name, c.icon, c.created_at],
-      );
-      markDirty(db, 'categories', c.id);
-    }
-    for (const t of backup.transactions) {
-      upsert(
-        'transactions',
-        [
-          'id',
-          'account_id',
-          'category_id',
-          'type',
-          'title',
-          'amount',
-          'icon',
-          'occurred_at',
-          'created_at',
-        ],
-        [
-          t.id,
-          t.account_id,
-          t.category_id,
-          t.type,
-          t.title,
-          t.amount,
-          t.icon,
-          t.occurred_at,
-          t.created_at,
-        ],
-      );
-      markDirty(db, 'transactions', t.id);
-    }
-    for (const s of backup.subscriptions) {
-      upsert(
-        'subscriptions',
-        ['id', 'name', 'icon', 'cost', 'status', 'plan', 'next_charge_at', 'created_at'],
-        [s.id, s.name, s.icon, s.cost, s.status, s.plan, s.next_charge_at, s.created_at],
-      );
-      markDirty(db, 'subscriptions', s.id);
-    }
-    for (const g of backup.goals) {
-      upsert(
-        'goals',
-        ['id', 'name', 'icon', 'target_amount', 'current_amount', 'created_at'],
-        [g.id, g.name, g.icon, g.target_amount, g.current_amount, g.created_at],
-      );
-      markDirty(db, 'goals', g.id);
-    }
+    for (const a of backup.accounts) insert('accounts', a);
+    for (const c of backup.categories) insert('categories', c);
+    for (const t of backup.transactions) insert('transactions', t);
+    for (const s of backup.subscriptions) insert('subscriptions', s);
+    for (const g of backup.goals) insert('goals', g);
+
+    const ts = nowIso();
     if (backup.profile) {
       db.run('update profile set full_name = ?, username = ?, phone = ?, updated_at = ?', [
         backup.profile.full_name,
@@ -265,7 +199,6 @@ export function restoreBackup(db: SqlDriver, backup: BackupFile, userId: string)
         backup.profile.phone,
         ts,
       ]);
-      markDirty(db, 'profiles', userId);
     }
     if (backup.settings) {
       const s = backup.settings;
@@ -285,7 +218,6 @@ export function restoreBackup(db: SqlDriver, backup: BackupFile, userId: string)
           ts,
         ],
       );
-      markDirty(db, 'user_settings', userId);
     }
   });
 }

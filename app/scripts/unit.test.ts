@@ -17,18 +17,7 @@ import {
 } from '../src/design-system/emoji/search';
 import { maxEmojiVersion } from '../src/design-system/emoji/support';
 import { countGraphemes, isSingleEmoji, validateEmoji } from '../src/lib/emoji';
-import { toFriendlyError } from '../src/data/supabase/errors';
 import { ACTIVITY_PAGE_SIZE, visibleCount } from '../src/features/transactions/activity';
-import { pendingSignOutWarning, relativeTime, syncSubtitle } from '../src/features/sync/status';
-import {
-  accountFromRow,
-  categoryFromRow,
-  profileFromRow,
-  settingsFromRow,
-  settingsPatchToRow,
-  transactionFromRow,
-  type TransactionWithCategory,
-} from '../src/data/supabase/mappers';
 import {
   WEEK_LABELS,
   buildWeeklySeries,
@@ -37,13 +26,10 @@ import {
   sumAmounts,
   weekRange,
   weekdayIndex,
-} from '../src/data/supabase/week';
-import { createRepositoriesFromClient } from '../src/data/supabase/factory';
-import { goalFromRow, subscriptionFromRow } from '../src/data/supabase/mappers';
+} from '../src/data/shared/week';
 import { getHomeSummary } from '../src/features/accounts/homeSummary';
 import { computeConsult, limitStatus } from '../src/features/consult/calc';
 import { limitNotice } from '../src/features/consult/limitText';
-import { isMissingIconColumn } from '../src/data/supabase/repositories/transactions';
 import { getConsultContext } from '../src/features/consult/context';
 import {
   addPlanPeriod,
@@ -57,13 +43,6 @@ import { monotonePath } from '../src/design-system/components/lineChartMath';
 import { lightColors as colors } from '../src/design-system/tokens/colors';
 import { layout } from '../src/design-system/tokens/spacing';
 import { authPasswordSchema, signInSchema, signUpSchema } from '../src/features/auth/schemas';
-import {
-  RESEND_SECONDS,
-  countdownEnd,
-  formatCountdown,
-  remainingSeconds,
-} from '../src/lib/countdown';
-import { OTP_LENGTH, isOtpComplete, parseOtpInput } from '../src/lib/otp';
 import {
   ALL_SCREENS,
   EXTRA_SCREENS,
@@ -214,134 +193,6 @@ describe('semana lunes–domingo', () => {
   });
 });
 
-describe('mapeadores', () => {
-  const tx = (over: Partial<TransactionWithCategory>): TransactionWithCategory => ({
-    id: 't1',
-    user_id: 'u1',
-    account_id: 'a1',
-    category_id: null,
-    type: 'expense',
-    title: '',
-    amount: 100,
-    occurred_at: '2026-10-05T14:24:00+00:00',
-    created_at: '2026-10-05T14:24:00+00:00',
-    category: null,
-    ...over,
-  });
-
-  it('transacción con categoría', () => {
-    const t = transactionFromRow(
-      tx({ title: 'Supermercado', category_id: 'c1', category: { name: 'Compras', icon: '🛒' } }),
-    );
-    assert.equal(t.title, 'Supermercado');
-    assert.equal(t.categoryLabel, 'Compras');
-    assert.equal(t.icon, '🛒');
-  });
-  it('gasto sin categoría', () => {
-    const t = transactionFromRow(tx({ title: 'Taxi' }));
-    assert.equal(t.categoryLabel, 'Sin categoría');
-    assert.equal(t.icon, '💸');
-  });
-  it('ingreso sin categoría', () => {
-    const t = transactionFromRow(tx({ type: 'income', title: 'Salario' }));
-    assert.equal(t.categoryLabel, 'Ingreso');
-    assert.equal(t.icon, '💰');
-  });
-  it('emoji del movimiento: propio → categoría → por defecto (con y sin la columna)', () => {
-    const cat = { name: 'Compras', icon: '🛒' };
-    assert.equal(transactionFromRow(tx({ icon: '🎁', category: cat })).icon, '🎁');
-    assert.equal(transactionFromRow(tx({ icon: null, category: cat })).icon, '🛒');
-    assert.equal(
-      transactionFromRow(tx({ category: cat })).icon,
-      '🛒',
-      'sin la columna (undefined)',
-    );
-    assert.equal(transactionFromRow(tx({ icon: '🍔' })).icon, '🍔', 'propio sin categoría');
-    assert.equal(transactionFromRow(tx({ icon: null })).icon, '💸');
-    assert.equal(transactionFromRow(tx({ type: 'income', icon: null })).icon, '💰');
-  });
-  it('isMissingIconColumn reconoce solo el error de columna inexistente', () => {
-    assert.equal(
-      isMissingIconColumn({ code: 'PGRST204', message: "Could not find the 'icon' column" }),
-      true,
-    );
-    assert.equal(
-      isMissingIconColumn({ code: '42703', message: 'column "icon" does not exist' }),
-      true,
-    );
-    assert.equal(isMissingIconColumn({ code: '23514', message: 'check icon' }), false);
-    assert.equal(isMissingIconColumn({ code: 'PGRST204', message: "column 'other'" }), false);
-  });
-  it('título vacío cae a la categoría', () => {
-    const t = transactionFromRow(tx({ category: { name: 'Café', icon: '☕' } }));
-    assert.equal(t.title, 'Café');
-  });
-  it('cuenta y categoría conservan el emoji exacto', () => {
-    const acc = accountFromRow(
-      {
-        id: 'a',
-        user_id: 'u',
-        name: 'BCR',
-        description: 'Banco de Costa Rica',
-        icon: '🏛️',
-        initial_amount: 20_000,
-        created_at: '',
-      },
-      738_000,
-    );
-    assert.equal(acc.icon, '🏛️');
-    assert.equal(acc.balance, 738_000);
-    assert.equal(
-      categoryFromRow({ id: 'c', user_id: 'u', name: 'Familia', icon: '👨‍👩‍👧‍👦', created_at: '' }).icon,
-      '👨‍👩‍👧‍👦',
-    );
-  });
-  it('perfil y ajustes (etapa 1)', () => {
-    const p = profileFromRow({
-      id: 'u',
-      full_name: 'Kevin',
-      username: 'kevin',
-      email: 'k@x.com',
-      phone: null,
-      created_at: '',
-      updated_at: '',
-    });
-    assert.equal(p.fullName, 'Kevin');
-    const s = settingsFromRow({
-      user_id: 'u',
-      currency: 'CRC',
-      language: 'es',
-      appearance: 'system',
-      limit_enabled: true,
-      limit_amount: 300_000,
-      limit_period: 'monthly',
-      notify_subscriptions: true,
-      notify_goals: true,
-      notify_limit: true,
-      notify_activity: false,
-      notify_news: true,
-      notify_email: true,
-      updated_at: '',
-    });
-    assert.equal(s.spendingLimit.amount, 300_000);
-    assert.deepEqual(settingsPatchToRow({ spendingLimit: { amount: 1 } }), { limit_amount: 1 });
-  });
-});
-
-describe('errores amigables', () => {
-  it('usa el mensaje específico del repositorio antes que el genérico', () => {
-    const err = toFriendlyError(
-      { code: '23505', message: 'duplicate key' },
-      { '23505': 'Ya tienes una categoría con ese nombre' },
-    );
-    assert.equal(err.message, 'Ya tienes una categoría con ese nombre');
-    assert.equal(toFriendlyError({ code: '23505' }).message, 'Ese dato ya existe');
-  });
-  it('mensaje genérico para errores desconocidos', () => {
-    assert.equal(toFriendlyError(new Error('boom')).message, 'Algo salió mal. Intenta de nuevo.');
-  });
-});
-
 describe('addPlanPeriod (próximo cobro)', () => {
   const ymd = (d: Date) => toLocalDateString(d);
   it('semanal: +7 días, también al cruzar mes y año', () => {
@@ -392,37 +243,6 @@ describe('progreso de objetivos', () => {
     assert.equal(percent(200, 100), 100);
     assert.equal(percent(5, 0), 0);
     assert.equal(percent(-5, 100), 0);
-  });
-  it('goalFromRow expone progressPercent y conserva el emoji', () => {
-    const g = goalFromRow({
-      id: 'g',
-      user_id: 'u',
-      name: 'Laptop',
-      icon: '📌',
-      target_amount: 600_000,
-      current_amount: 350_000,
-      created_at: '',
-    });
-    assert.equal(g.progressPercent, 58);
-    assert.equal(g.icon, '📌');
-  });
-});
-
-describe('subscriptionFromRow', () => {
-  it('convierte la fecha "solo día" a medianoche local (el día no se corre)', () => {
-    const s = subscriptionFromRow({
-      id: 's',
-      user_id: 'u',
-      name: 'Spotify',
-      icon: '💳',
-      cost: 1_000,
-      status: 'active',
-      plan: 'monthly',
-      next_charge_at: '2026-10-11',
-      created_at: '',
-    });
-    assert.equal(new Date(s.nextChargeAt).getDate(), 11);
-    assert.equal(s.plan, 'monthly');
   });
 });
 
@@ -522,36 +342,6 @@ describe('getHomeSummary y getConsultContext (repositorios falsos)', () => {
     const c = await getConsultContext(fake);
     assert.equal(c.balance, 698_150);
     assert.equal(c.limit.amount, 300_000);
-  });
-});
-
-describe('createRepositoriesFromClient', () => {
-  it('compone los 7 repositorios reales (ninguno pendiente)', () => {
-    const repos = createRepositoriesFromClient({} as never);
-    assert.deepEqual(Object.keys(repos).sort(), [
-      'accounts',
-      'auth',
-      'categories',
-      'goals',
-      'settings',
-      'subscriptions',
-      'transactions',
-    ]);
-    const methods: Record<string, string[]> = {
-      auth: ['getSession', 'signUp', 'signIn', 'signOut', 'changePassword', 'onAuthStateChange'],
-      accounts: ['list', 'create', 'getTotalBalance'],
-      categories: ['list', 'create'],
-      transactions: ['list', 'create', 'delete', 'getPeriodTotal', 'getWeeklySeries'],
-      subscriptions: ['list', 'create', 'getMonthlyCost'],
-      goals: ['list', 'create'],
-      settings: ['getProfile', 'updateProfile', 'getSettings', 'updateSettings'],
-    };
-    for (const [name, list] of Object.entries(methods)) {
-      for (const m of list) {
-        const repo = repos[name as keyof Repositories] as unknown as Record<string, unknown>;
-        assert.equal(typeof repo[m], 'function', `${name}.${m}`);
-      }
-    }
   });
 });
 
@@ -880,62 +670,6 @@ describe('esquemas de autenticación', () => {
     assert.equal(signInSchema.safeParse({ email: 'a@b.co', password: 'x' }).success, true);
     assert.equal(signInSchema.safeParse({ email: 'a@b.co', password: '' }).success, false);
     assert.equal(signInSchema.safeParse({ email: 'mal', password: 'x' }).success, false);
-  });
-});
-
-describe('código OTP (parseo)', () => {
-  it('deja solo dígitos y corta a 6', () => {
-    assert.equal(parseOtpInput('123456'), '123456');
-    assert.equal(parseOtpInput('123 456'), '123456');
-    assert.equal(parseOtpInput('Tu código es 482915.'), '482915');
-    assert.equal(parseOtpInput('1234567890'), '123456');
-    assert.equal(parseOtpInput('abc'), '');
-    assert.equal(parseOtpInput(''), '');
-  });
-  it('pegar el código completo en la primera casilla lo reparte; borrar retrocede', () => {
-    const pasted = parseOtpInput('987654');
-    assert.deepEqual(pasted.split(''), ['9', '8', '7', '6', '5', '4']);
-    assert.equal(parseOtpInput(pasted.slice(0, -1)), '98765', 'borrar un carácter');
-    assert.equal(parseOtpInput('12', 4), '12');
-  });
-  it('isOtpComplete', () => {
-    assert.equal(isOtpComplete('123456'), true);
-    assert.equal(isOtpComplete('12345'), false);
-    assert.equal(isOtpComplete('12345a'), false);
-    assert.equal(OTP_LENGTH, 6);
-  });
-});
-
-describe('cuenta regresiva del reenvío', () => {
-  it('empieza en 60 y termina en 0 (01:00 → 00:00)', () => {
-    const t0 = 1_000_000;
-    const end = countdownEnd(t0);
-    assert.equal(RESEND_SECONDS, 60);
-    assert.equal(remainingSeconds(end, t0), 60);
-    assert.equal(formatCountdown(remainingSeconds(end, t0)), '01:00');
-    assert.equal(remainingSeconds(end, t0 + 1_000), 59);
-    assert.equal(remainingSeconds(end, t0 + 59_000), 1);
-    assert.equal(remainingSeconds(end, t0 + 60_000), 0);
-    assert.equal(formatCountdown(remainingSeconds(end, t0 + 60_000)), '00:00');
-  });
-  it('nunca baja de 0 aunque pase el tiempo (segundo plano)', () => {
-    const end = countdownEnd(0);
-    assert.equal(remainingSeconds(end, 10 * 60_000), 0);
-  });
-  it('redondea hacia arriba entre ticks (59,2 s restantes → 60)', () => {
-    const end = countdownEnd(0);
-    assert.equal(remainingSeconds(end, 800), 60);
-    assert.equal(remainingSeconds(end, 1_001), 59);
-  });
-  it('formato mm:ss', () => {
-    assert.equal(formatCountdown(5), '00:05');
-    assert.equal(formatCountdown(60), '01:00');
-    assert.equal(formatCountdown(75), '01:15');
-    assert.equal(formatCountdown(-3), '00:00');
-  });
-  it('un reenvío reinicia la cuenta en 60', () => {
-    const t1 = 5_000_000;
-    assert.equal(remainingSeconds(countdownEnd(t1), t1), 60);
   });
 });
 
@@ -1297,23 +1031,6 @@ describe('lote 7.4 · ajustes', () => {
     assert.equal(normalizeCurrency('GBP'), 'CRC');
     assert.equal(normalizeCurrency(undefined), 'CRC');
     assert.equal(normalizeCurrency('USD'), 'USD');
-    const s = settingsFromRow({
-      user_id: 'u',
-      currency: 'EUR',
-      language: 'es',
-      appearance: 'system',
-      limit_enabled: false,
-      limit_amount: 0,
-      limit_period: 'monthly',
-      notify_subscriptions: true,
-      notify_goals: true,
-      notify_limit: true,
-      notify_activity: false,
-      notify_news: true,
-      notify_email: true,
-      updated_at: '',
-    });
-    assert.equal(s.currency, 'CRC');
   });
   it('"Próxima fecha" en español y hora local', () => {
     assert.equal(formatShortDate(parseLocalDate('2026-10-11')), '11 oct. 2026');
@@ -1321,7 +1038,6 @@ describe('lote 7.4 · ajustes', () => {
   });
 });
 
-import { DELETE_ACCOUNT_UNAVAILABLE, isFunctionUnavailable } from '../src/data/supabase/errors';
 import { createMockRepositories } from '../src/data/mock';
 import { FAQ, HELP_CENTER } from '../src/features/settings/helpContent';
 import {
@@ -1333,9 +1049,9 @@ import {
 import { SUPPORT_SUBJECT, buildBugReportBody, buildMailto } from '../src/features/settings/support';
 
 describe('lote 7.5 · ajustes de la app', () => {
-  it('FAQ y centro de ayuda: 4–6 textos no vacíos y sin repetir', () => {
+  it('FAQ y centro de ayuda: 4–7 textos no vacíos y sin repetir', () => {
     for (const list of [FAQ, HELP_CENTER]) {
-      assert.ok(list.length >= 4 && list.length <= 6);
+      assert.ok(list.length >= 4 && list.length <= 7);
       for (const i of list) {
         assert.ok(i.question.trim().length > 5 && i.answer.trim().length > 20);
       }
@@ -1374,15 +1090,6 @@ describe('lote 7.5 · ajustes de la app', () => {
       LANGUAGE_OPTIONS.map((l) => l.value),
       ['es'],
     );
-  });
-  it('eliminar cuenta: función inexistente se reconoce', () => {
-    assert.equal(isFunctionUnavailable({ context: { status: 404 } }), true);
-    assert.equal(isFunctionUnavailable({ name: 'FunctionsFetchError' }), true);
-    assert.equal(
-      isFunctionUnavailable({ name: 'FunctionsHttpError', context: { status: 500 } }),
-      false,
-    );
-    assert.equal(DELETE_ACCOUNT_UNAVAILABLE, 'Esta función aún no está disponible');
   });
   it('mock: deleteAccount cierra sesión sin fallar', async () => {
     await createMockRepositories().settings.deleteAccount();
@@ -1456,7 +1163,6 @@ describe('v1.0.1', () => {
 });
 
 import { dropStretch, indicatorLeftAt, nearestTabIndex } from '../src/lib/tabDrag';
-import { OTP_CASCADE_MS, errorClearOrder, landingDelays } from '../src/lib/otp';
 import { deleteConfirmation } from '../src/features/deletion/messages';
 
 describe('v1.1.0 · movimiento', () => {
@@ -1476,17 +1182,6 @@ describe('v1.1.0 · movimiento', () => {
     assert.equal(dropStretch(0, STEP), 0);
     assert.equal(dropStretch(-41, STEP), 0.5);
     assert.equal(dropStretch(500, STEP), 1);
-  });
-  it('OTP: cascada de aterrizaje y orden de vaciado por error', () => {
-    assert.deepEqual(
-      landingDelays(0, 6).map((d) => d.delay),
-      [0, 20, 40, 60, 80, 100],
-    );
-    assert.deepEqual(landingDelays(3, 4), [{ index: 3, delay: 0 }]);
-    assert.deepEqual(landingDelays(4, 4), []);
-    assert.deepEqual(landingDelays(6, 5), []); // borrar no aterriza nada
-    assert.equal(OTP_CASCADE_MS, 20);
-    assert.deepEqual(errorClearOrder(6), [5, 4, 3, 2, 1, 0]);
   });
   it('confirmación de borrado: singular/plural, con y sin movimientos', () => {
     assert.equal(deleteConfirmation('account', 'BCR', 1).title, '¿Eliminar «BCR»?');
@@ -1916,8 +1611,8 @@ describe('v1.4.0 · textos legales', () => {
   it('la política menciona lo que de verdad guarda la app y sus derechos', () => {
     const text = JSON.stringify(PRIVACY_POLICY);
     for (const word of [
-      'Supabase',
-      'RLS',
+      'únicamente en tu teléfono',
+      'exportar una copia',
       'movimientos',
       'Eliminar cuenta',
       'Descargar movimientos',
@@ -2068,26 +1763,6 @@ describe('v1.5.0 · sin colores literales fuera de los tokens', () => {
 });
 
 // ───────── Código OTP archivado (futuro) y acceso directo ─────────
-import { CODE_TITLE, codeSubtitle, maskEmail } from '../src/features/auth/future/otpText';
-
-describe('código OTP archivado (para el futuro)', () => {
-  it('enmascara el correo sin revelarlo', () => {
-    assert.equal(maskEmail('kevin@gmail.com'), 'k***@gmail.com');
-    assert.equal(maskEmail('  a@b.co '), 'a***@b.co');
-    assert.equal(maskEmail('@dominio.com'), '***@dominio.com');
-    assert.equal(maskEmail('sinarroba'), 's***');
-    assert.equal(maskEmail(''), '');
-    assert.ok(!maskEmail('kevinmirandaa04@gmail.com').includes('evinmiranda'));
-  });
-  it('subtítulo con el correo enmascarado (o genérico sin correo)', () => {
-    assert.equal(
-      codeSubtitle('kevin@gmail.com'),
-      'Te enviamos un código de 6 dígitos a k***@gmail.com.',
-    );
-    assert.equal(codeSubtitle(''), 'Te enviamos un código de 6 dígitos a tu correo.');
-    assert.equal(CODE_TITLE, 'Ingresa el código de verificación');
-  });
-});
 
 describe('acceso directo (sin código)', () => {
   it('mock: crear cuenta e iniciar sesión entran directo y cerrar sesión sale', async () => {
@@ -2121,62 +1796,6 @@ describe('acceso directo (sin código)', () => {
   });
 });
 
-describe('v1.7.0 · errores de correo', () => {
-  it('un fallo al enviar el correo no se presenta como falta de internet', () => {
-    const sendFailure = {
-      name: 'AuthRetryableFetchError',
-      status: 500,
-      message: 'Error sending magic link email',
-    };
-    assert.match(toFriendlyError(sendFailure).message, /No pudimos enviar el correo/);
-    assert.match(
-      toFriendlyError({ ...sendFailure, message: 'Error sending recovery email' }).message,
-      /No pudimos enviar el correo/,
-    );
-    assert.match(
-      toFriendlyError({ name: 'AuthRetryableFetchError', message: 'Network request failed' })
-        .message,
-      /Sin conexión/,
-    );
-  });
-});
-
-describe('v1.8.0 · estado del respaldo', () => {
-  const base = { status: 'idle' as const, pending: 0, dead: 0, lastSyncAt: null };
-  const now = new Date('2026-10-08T12:00:00Z');
-  it('textos del estado de sincronización', () => {
-    assert.equal(syncSubtitle({ ...base, status: 'syncing' }, now), 'Sincronizando…');
-    assert.match(syncSubtitle({ ...base, status: 'no-backup' }, now), /pendiente de activar/);
-    assert.match(syncSubtitle({ ...base, status: 'error' }, now), /Toca para reintentar/);
-    assert.equal(
-      syncSubtitle({ ...base, status: 'offline', pending: 1 }, now),
-      'Sin conexión · 1 cambio pendiente',
-    );
-    assert.equal(
-      syncSubtitle({ ...base, status: 'offline', pending: 3 }, now),
-      'Sin conexión · 3 cambios pendientes',
-    );
-    assert.match(syncSubtitle({ ...base, status: 'offline' }, now), /están en este teléfono/);
-    assert.equal(syncSubtitle({ ...base, pending: 2 }, now), '2 cambios pendientes');
-    assert.equal(syncSubtitle({ ...base, dead: 1 }, now), '1 cambio no se pudo respaldar');
-    assert.equal(
-      syncSubtitle({ ...base, lastSyncAt: '2026-10-08T11:58:00Z' }, now),
-      'Sincronizado hace 2 min',
-    );
-    assert.equal(syncSubtitle(base, now), 'Todo listo');
-  });
-  it('tiempo relativo', () => {
-    assert.equal(relativeTime('2026-10-08T11:59:50Z', now), 'hace un momento');
-    assert.equal(relativeTime('2026-10-08T09:00:00Z', now), 'hace 3 h');
-    assert.equal(relativeTime('2026-10-06T12:00:00Z', now), 'hace 2 d');
-  });
-  it('aviso al cerrar sesión con cambios sin respaldar', () => {
-    assert.equal(pendingSignOutWarning(0), null);
-    assert.match(pendingSignOutWarning(1) ?? '', /1 cambio sin respaldar/);
-    assert.match(pendingSignOutWarning(4) ?? '', /4 cambios sin respaldar/);
-  });
-});
-
 describe('producción · listo para instalar', () => {
   const root = join(__dirname, '..');
   it('Actividad se pinta por páginas y cada filtro vuelve a la primera', () => {
@@ -2205,10 +1824,9 @@ describe('producción · listo para instalar', () => {
     assert.match(layout, /export function ErrorBoundary/);
     assert.ok(existsSync(join(root, 'src/core/ErrorScreen.tsx')));
   });
-  it('la service_role vive solo en la función del servidor, nunca en la app', () => {
-    const fn = readFileSync(join(root, 'supabase/functions/delete-account/index.ts'), 'utf8');
-    assert.match(fn, /SUPABASE_SERVICE_ROLE_KEY/);
-    assert.match(fn, /auth\.getUser\(\)/, 'valida al usuario por su token');
+  it('100 % local: sin SDK de nube ni llamadas de red en la app', () => {
+    const pkg = readFileSync(join(root, 'package.json'), 'utf8');
+    assert.doesNotMatch(pkg, /supabase|netinfo|firebase/);
     const bad: string[] = [];
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -2216,12 +1834,14 @@ describe('producción · listo para instalar', () => {
         if (e.isDirectory()) walk(p);
         else if (
           /\.(ts|tsx)$/.test(e.name) &&
-          /SERVICE_ROLE|service_role\s*[:=]/.test(readFileSync(p, 'utf8'))
+          /from '@supabase|\bfetch\(|XMLHttpRequest|WebSocket\(/.test(readFileSync(p, 'utf8'))
         )
-          if (!p.endsWith('client.ts')) bad.push(p);
+          bad.push(p);
       }
     };
     walk(join(root, 'src'));
     assert.deepEqual(bad, []);
+    const app = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo;
+    assert.equal(app.android.allowBackup, false, 'Android no sube la base a la nube');
   });
 });

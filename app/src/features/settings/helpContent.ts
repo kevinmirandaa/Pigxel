@@ -63,11 +63,16 @@ export const FAQ: readonly HelpItem[] = [
   {
     question: '¿Quién puede ver mis datos?',
     answer:
-      'Solo tú. Tus datos están protegidos por usuario: nadie más puede leer ni modificar tu información.',
+      'Solo quien use tu teléfono y conozca tu contraseña. Tus datos no se envían a ningún servidor.',
   },
   {
     question: '¿Cómo recupero mi contraseña?',
     answer:
-      'En Iniciar sesión toca "Olvidé mi contraseña", escribe tu correo y sigue los pasos para crear una nueva.',
+      'No se puede recuperar: tu cuenta existe solo en este teléfono. Guárdala en un lugar seguro y exporta copias de tus datos.',
+  },
+  {
+    question: '¿Cómo paso mis datos a otro teléfono?',
+    answer:
+      'En Ajustes › Privacidad toca "Exportar copia" y guarda el archivo. En el otro teléfono crea tu cuenta y toca "Importar copia".',
   },
 ];

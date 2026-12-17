@@ -23,7 +23,6 @@ import {
   InfoNote,
   LineChart,
   ListRow,
-  OtpField,
   PillInput,
   PrimaryButton,
   ProgressBar,
@@ -198,7 +197,6 @@ function GalleryContent() {
   const [tabBar, setTabBar] = useState(0);
   const [tg1, setTg1] = useState(true);
   const [tg2, setTg2] = useState(false);
-  const [otp, setOtp] = useState('12');
   const [day, setDay] = useState(4);
   const [emoji, setEmoji] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -668,16 +666,6 @@ function GalleryContent() {
                 El límite solo genera alertas en Consulta. No bloquea tus gastos ni impide registrar
                 movimientos.
               </InfoNote>
-            </Content>
-          </Section>
-
-          <Section
-            title="13 · Código de verificación"
-            note="6 casillas que se reparten el ancho. Toca para escribir."
-          >
-            <Content style={styles.gap}>
-              <OtpField value={otp} onChange={setOtp} />
-              <OtpField value="123456" onChange={() => undefined} />
             </Content>
           </Section>
 

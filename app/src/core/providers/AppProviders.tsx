@@ -5,7 +5,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NotificationSync } from '@/features/notifications';
-import { SyncProvider } from '@/features/sync';
 import { ThemeProvider, useColors } from '@/design-system';
 import { AppearanceSync, CurrencySync } from '@/features/settings';
 import { usePreferencesStore } from '@/stores/preferences';
@@ -42,7 +41,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
             <CurrencySync />
             <AppearanceSync />
             <NotificationSync />
-            <SyncProvider />
             {children}
           </QueryClientProvider>
         </ThemedRoot>

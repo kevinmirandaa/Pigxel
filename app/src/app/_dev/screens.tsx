@@ -89,7 +89,7 @@ function ScreensIndexContent() {
             </Pressable>
           ) : (
             <Text variant="rowDetail" tone="secondary">
-              Con supabase, inicia sesión desde la pantalla de entrada.
+              Inicia sesión desde la pantalla de entrada.
             </Text>
           )}
         </Card>

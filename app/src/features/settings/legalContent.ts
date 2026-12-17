@@ -20,7 +20,7 @@ const CONTACT_PLACEHOLDER = '{{contacto}}';
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Política de privacidad',
-  updated: '7 de octubre de 2026',
+  updated: '16 de diciembre de 2026',
   intro:
     'Pigxel es una app de finanzas personales. Esta política explica qué información guardamos, para qué la usamos y qué control tienes sobre ella.',
   sections: [
@@ -34,21 +34,21 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Para qué la usamos',
       paragraphs: [
-        'Usamos tu información únicamente para mostrarte tus saldos, tu actividad y tus avisos, y para que puedas iniciar sesión y recuperar tu contraseña.',
+        'Usamos tu información únicamente para mostrarte tus saldos, tu actividad y tus avisos y para que puedas iniciar sesión.',
         'No usamos tus datos para publicidad ni para crear perfiles de consumo.',
       ],
     },
     {
       heading: 'Dónde se almacena',
       paragraphs: [
-        'Tus datos se almacenan en Supabase, un servicio de base de datos en la nube. Cada fila está protegida a nivel de usuario (RLS): solo tu cuenta puede leer y modificar tu información.',
+        'Tus datos se almacenan únicamente en tu teléfono. No hay servidor ni nube: si desinstalas la app sin exportar una copia, se pierden.',
         'Los avisos de suscripciones y objetivos se programan en tu propio dispositivo; no enviamos notificaciones desde un servidor.',
       ],
     },
     {
       heading: 'Con quién la compartimos',
       paragraphs: [
-        'Pigxel no vende ni comparte tus datos con terceros. Solo el proveedor de infraestructura que aloja la base de datos procesa la información, bajo las medidas de seguridad descritas arriba.',
+        'Pigxel no vende, no comparte ni recibe tus datos. Solo salen de tu teléfono si tú exportas un archivo y lo compartes.',
       ],
     },
     {
@@ -69,7 +69,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: 'Conservación',
       paragraphs: [
-        'Conservamos tu información mientras tu cuenta exista. Al eliminarla, tus datos se borran de nuestra base de datos.',
+        'Conservamos tu información mientras tu cuenta exista. Al eliminarla, tus datos se borran de tu teléfono.',
       ],
     },
     {
@@ -87,7 +87,7 @@ export const PRIVACY_POLICY: LegalDocument = {
 
 export const TERMS_OF_USE: LegalDocument = {
   title: 'Términos de uso',
-  updated: '7 de octubre de 2026',
+  updated: '16 de diciembre de 2026',
   intro:
     'Al usar Pigxel aceptas estos términos. Léelos con calma: son cortos y están escritos para ser claros.',
   sections: [

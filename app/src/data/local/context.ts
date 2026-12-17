@@ -2,18 +2,20 @@
  * Contexto de datos locales: qué usuario está activo, su base SQLite y los repositorios que la usan. Sin React Native:
  * la app inyecta cómo abrir/borrar el archivo (`LocalRuntime`) y las pruebas inyectan `node:sqlite`.
  */
-import { FriendlyError } from '../supabase/errors';
 import type { Repositories } from '../repositories';
+import { FriendlyError } from '../shared/errors';
 import type { SqlDriver } from './driver';
-import { nowIso } from './ids';
+import { newId, nowIso } from './ids';
 import { createLocalRepositories, type LocalRepos } from './repositories';
 import { migrate } from './schema';
 
 export interface LocalRuntime {
   openDb(userId: string): SqlDriver;
   deleteDbFile(userId: string): void;
-  changeEmail?(email: string): Promise<void>;
-  deleteRemoteAccount?(): Promise<void>;
+  /** Nombre con el que se registró (para el perfil inicial). */
+  userName?(userId: string): string | undefined;
+  changeEmail?(userId: string, email: string): void;
+  deleteUser?(userId: string): void;
 }
 
 export interface ActiveLocal {
@@ -26,8 +28,6 @@ export interface ActiveLocal {
 export interface LocalContext {
   activate(user: { userId: string; email: string } | null): void;
   getActive(): ActiveLocal | null;
-  /** Se llama tras cada escritura local (el motor de sincronización la programa). */
-  setWriteHook(fn: (() => void) | null): void;
   /** Repositorios de datos que delegan en el usuario activo (para `getRepositories()`). */
   proxy(): Pick<
     Repositories,
@@ -35,24 +35,45 @@ export interface LocalContext {
   >;
 }
 
-/** Perfil y ajustes por defecto si la descarga inicial no los trajo (no debería pasar: los crea el servidor). */
-export function ensureDefaults(db: SqlDriver, user: { userId: string; email: string }): void {
+const DEFAULT_CATEGORIES: readonly [string, string][] = [
+  ['Alimentación', '☕'],
+  ['Transporte', '🚗'],
+  ['Entretenimiento', '🎬'],
+  ['Compras', '🛒'],
+  ['Salud', '🩺'],
+  ['Educación', '🎓'],
+  ['Hogar', '🏠'],
+  ['Otros', '📦'],
+];
+
+/** Primera vez de un usuario en este teléfono: perfil, ajustes y categorías por defecto. */
+export function ensureDefaults(
+  db: SqlDriver,
+  user: { userId: string; email: string; name?: string },
+): void {
+  if (db.get('select 1 as x from profile limit 1')) return;
   const ts = nowIso();
-  if (!db.get('select 1 as x from profile limit 1')) {
-    const local = user.email.split('@')[0] ?? '';
+  const local = (user.email.split('@')[0] ?? '').toLowerCase().replace(/[^a-z0-9._]/g, '');
+  const username = local.length >= 3 ? local.slice(0, 30) : `usuario.${local}`;
+  db.transaction(() => {
     db.run(
       'insert into profile (id, full_name, username, email, phone, updated_at) values (?, ?, ?, ?, null, ?)',
-      [user.userId, local, local, user.email, ts],
+      [user.userId, user.name || username, username, user.email, ts],
     );
-  }
-  if (!db.get('select 1 as x from settings where id = 1')) {
     db.run('insert into settings (id, updated_at) values (1, ?)', [ts]);
-  }
+    for (const [name, icon] of DEFAULT_CATEGORIES) {
+      db.run('insert into categories (id, name, icon, created_at) values (?, ?, ?, ?)', [
+        newId(),
+        name,
+        icon,
+        ts,
+      ]);
+    }
+  });
 }
 
 export function createLocalContext(runtime: LocalRuntime): LocalContext {
   let active: ActiveLocal | null = null;
-  let writeHook: (() => void) | null = null;
 
   const requireActive = (): ActiveLocal => {
     if (!active) throw new FriendlyError('Tu sesión expiró, inicia sesión de nuevo');
@@ -68,19 +89,19 @@ export function createLocalContext(runtime: LocalRuntime): LocalContext {
     if (!user) return;
     const db = runtime.openDb(user.userId);
     migrate(db);
+    ensureDefaults(db, { ...user, name: runtime.userName?.(user.userId) });
     const repos = createLocalRepositories({
       db,
       userId: user.userId,
-      onWrite: () => writeHook?.(),
       changeEmail: runtime.changeEmail,
-      deleteRemoteAccount: runtime.deleteRemoteAccount,
-      wipeLocal: () => {
+      deleteUser: () => {
         const id = user.userId;
         if (active?.userId === id) {
           active.db.close();
           active = null;
         }
         runtime.deleteDbFile(id);
+        runtime.deleteUser?.(id);
       },
     });
     active = { userId: user.userId, email: user.email, db, repos };
@@ -111,9 +132,6 @@ export function createLocalContext(runtime: LocalRuntime): LocalContext {
   return {
     activate,
     getActive: () => active,
-    setWriteHook: (fn) => {
-      writeHook = fn;
-    },
     proxy: () => proxied,
   };
 }

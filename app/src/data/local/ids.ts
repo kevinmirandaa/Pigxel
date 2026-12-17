@@ -1,4 +1,4 @@
-/** Ids de cliente (UUID v4). Se crean en el teléfono para poder escribir sin internet y sincronizar después. */
+/** Ids de cliente (UUID v4). Se crean en el teléfono para poder escribir sin internet y exportarlos sin choques. */
 export function newId(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   if (c?.randomUUID) return c.randomUUID();

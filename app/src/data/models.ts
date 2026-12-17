@@ -1,5 +1,5 @@
 /**
- * Modelos de dominio compartidos por features, mock y Supabase.
+ * Modelos de dominio compartidos por features, datos locales y mock.
  * Montos: enteros en colones (sin decimales). Fechas: ISO 8601 (string).
  */
 export type Id = string;

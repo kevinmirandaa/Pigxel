@@ -8,8 +8,6 @@ import { goBackOr } from '@/core/navigation';
 import { env } from '@/core/config/env';
 import { getRepositories } from '@/data';
 import { localContext } from '@/data/local/runtime';
-import { refreshSyncInfo, syncNow } from '@/data/local/sync/service';
-import { useSyncStore } from '@/data/local/sync/store';
 import {
   BackupError,
   buildBackup,
@@ -19,7 +17,6 @@ import {
   serializeBackup,
   shareBackupFile,
 } from '@/features/backup';
-import { syncSubtitle } from '@/features/sync';
 import {
   Content,
   DetailIntro,
@@ -48,7 +45,6 @@ export default function PrivacyScreen() {
   const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [error, setError] = useState<string | null>(null);
-  const sync = useSyncStore();
   const local = env.dataSource === 'local';
 
   const exportCopy = async () => {
@@ -79,10 +75,12 @@ export default function PrivacyScreen() {
             text: 'Reemplazar',
             style: 'destructive',
             onPress: () => {
-              restoreBackup(active.db, backup, active.userId);
-              refreshSyncInfo();
-              void queryClient.invalidateQueries();
-              void syncNow();
+              try {
+                restoreBackup(active.db, backup);
+                void queryClient.invalidateQueries();
+              } catch {
+                setError('No pudimos importar la copia. Tus datos no cambiaron.');
+              }
             },
           },
         ],
@@ -164,14 +162,8 @@ export default function PrivacyScreen() {
         </View>
         {local ? (
           <View style={styles.section}>
-            <SectionTitle size="large">Respaldo</SectionTitle>
+            <SectionTitle size="large">Copia de tus datos</SectionTitle>
             <SettingsGroup>
-              <SettingsRow
-                icon="cloud"
-                title="Respaldo en la nube"
-                subtitle={syncSubtitle(sync)}
-                onPress={() => void syncNow()}
-              />
               <SettingsRow
                 icon="upload"
                 title="Exportar copia"
@@ -216,8 +208,8 @@ export default function PrivacyScreen() {
           </Text>
         ))}
         <Text variant="description">
-          Tus datos están protegidos por usuario: solo tú puedes verlos y modificarlos. Puedes
-          descargar tus movimientos o eliminar tu cuenta cuando quieras.
+          Todo se guarda solo en este teléfono: no se envía a ningún servidor. Puedes exportar una
+          copia, descargar tus movimientos o eliminar tu cuenta cuando quieras.
         </Text>
       </InfoSheet>
       <ExportSheet visible={sheet === 'export'} onClose={() => setSheet(null)} />

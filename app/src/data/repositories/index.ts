@@ -18,10 +18,7 @@ import type {
 
 export interface AuthRepository {
   getSession(): Promise<AuthSession | null>;
-  /**
-   * Crea la cuenta y devuelve la sesión (entra directo). Requiere "Confirm email" APAGADO en Supabase; si está
-   * activo no hay sesión y se lanza un error claro.
-   */
+  /** Crea la cuenta en este teléfono y entra directo. */
   signUp(input: { name: string; email: string; password: string }): Promise<AuthSession>;
   /** Correo + contraseña: si son correctos hay sesión (sin código). */
   signIn(input: { email: string; password: string }): Promise<AuthSession>;
@@ -129,10 +126,7 @@ export interface SettingsRepository {
   updateProfile(patch: Partial<Omit<UserProfile, 'id'>>): Promise<UserProfile>;
   getSettings(): Promise<UserSettings>;
   updateSettings(patch: Partial<UserSettings>): Promise<UserSettings>;
-  /**
-   * Elimina la cuenta y todos sus datos. En Supabase llama a la Edge Function `delete-account` (la despliega el
-   * dueño del proyecto); si no existe lanza "Esta función aún no está disponible". El mock solo cierra sesión.
-   */
+  /** Elimina la cuenta y todos sus datos de este teléfono. El mock no borra nada. */
   deleteAccount(): Promise<void>;
 }
 

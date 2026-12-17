@@ -28,5 +28,4 @@ export * from './CardField';
 export * from './DetailIntro';
 export * from './FormSheet';
 export * from './InfoSheet';
-export * from './OtpField';
 export * from './SwipeRow';

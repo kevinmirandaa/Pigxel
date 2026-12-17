@@ -12,7 +12,7 @@ export function useSignIn() {
   });
 }
 
-/** Registro: crea la cuenta y entra directo (requiere "Confirm email" apagado en Supabase). */
+/** Registro: crea la cuenta y entra directo, todo en este teléfono. */
 export function useSignUp() {
   return useMutation({
     mutationFn: (input: { name: string; email: string; password: string }) =>
